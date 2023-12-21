@@ -1,5 +1,8 @@
 import express from 'express';
 import UserController from './api/v1/users.controller';
+import * as BranchController from '../controllers/api/v1/branch.controller';
+import * as CustomerController from '../controllers/api/v1/customers.controller';
+import * as CollectionController from '../controllers/api/v1/collections.controller';
 import authorization from '../middleware/Authorization/authorization';
 import verifyToken from '../middleware/Authorization/verifyToken';
 import { UserValidator } from '../validator';
@@ -28,5 +31,20 @@ router.put(
   UserValidator.updateValidator,
   UserController.update
 );
+
+// Branches
+router.post('/:userId/branch/create', BranchController.create);
+router.get('/:userId/branches', BranchController.getAllBranches);
+router.delete('/:userId/branch/:branchId', BranchController.remove);
+
+// Customers
+router.post('/:userId/customer/create', CustomerController.create);
+router.get('/customers', CustomerController.getAll);
+router.delete('/customer/:customerId', CustomerController.remove);
+
+// Collections
+router.post('/:userId/collections', CollectionController.create);
+router.put('/:userId/collections', CollectionController.update);
+router.get('/collections/:customerId', CollectionController.getAllByCustomer);
 
 export default router;

@@ -16,23 +16,76 @@ model roles {
   users users[]
 }
 
+model branches {
+  id         Int         @id @default(autoincrement())
+  name       String      @db.VarChar(120)
+  customers  customers[]
+  created_at DateTime    @default(now())
+  updated_at DateTime    @updatedAt
+  created_by String?     @db.VarChar(120)
+  updated_by String?     @db.VarChar(120)
+}
+
 model users {
-  id            Int            @id @default(autoincrement())
-  name          String         @db.VarChar(120)
-  email         String         @db.VarChar(120)
-  password      String         @db.VarChar(200)
-  phone         String         @db.VarChar(10)
-  access_token  String?        @db.VarChar(500)
-  isFirstLogin  Boolean        @default(true) @db.TinyInt()
-  created_at    DateTime       @default(now())
-  updated_at    DateTime       @updatedAt
-  created_by    String?        @db.VarChar(120)
-  updated_by    String?        @db.VarChar(120)
-  deleted_at    DateTime?
-  deleted_by    String?        @db.VarChar(120)
-  is_active     Boolean        @default(true) @db.TinyInt()
-  role_id       Int
-  roles         roles          @relation(fields: [role_id], references: [id])
+  id           Int       @id @default(autoincrement())
+  name         String    @db.VarChar(120)
+  email        String    @db.VarChar(120)
+  password     String    @db.VarChar(200)
+  phone        String    @db.VarChar(10)
+  access_token String?   @db.VarChar(500)
+  isFirstLogin Boolean   @default(true) @db.TinyInt()
+  is_active    Boolean   @default(true) @db.TinyInt()
+  role_id      Int
+  branch_id    Int?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+  created_by   String?   @db.VarChar(120)
+  updated_by   String?   @db.VarChar(120)
+  deleted_at   DateTime?
+  deleted_by   String?   @db.VarChar(120)
+  roles        roles     @relation(fields: [role_id], references: [id])
+}
+
+model customers {
+  id               Int           @id @default(autoincrement())
+  branch_id        Int
+  customer_code    String
+  name             String        @db.VarChar(120)
+  mobile           String        @db.VarChar(10)
+  principal_amount Decimal       @db.Decimal(10, 2)
+  payable_amount   Decimal       @db.Decimal(10, 2)
+  address          String        @db.VarChar(200)
+  interest_rate    String        @db.VarChar(10)
+  days_of_interest Int
+  isActive         Boolean?
+  borrowing_date   DateTime      @default(now())
+  next_bill_cycle  DateTime?
+  created_at       DateTime      @default(now())
+  updated_at       DateTime      @updatedAt
+  created_by       String?       @db.VarChar(120)
+  updated_by       String?       @db.VarChar(120)
+  deleted_at       DateTime?
+  deleted_by       String?       @db.VarChar(120)
+  collections      collections[]
+  branches         branches      @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+}
+
+model collections {
+  id                 Int       @id @default(autoincrement())
+  customer_id        Int
+  amount             Decimal   @db.Decimal(10, 2)
+  description        String?
+  next_bill_cycle    DateTime
+  no_of_dues_pay     Int?
+  is_full_settlement Boolean?  @default(false)
+  isPaid             Boolean   @default(false)
+  created_by         String?   @db.VarChar(120)
+  created_at         DateTime  @default(now())
+  updated_at         DateTime  @updatedAt
+  updated_by         String?   @db.VarChar(120)
+  deleted_at         DateTime?
+  deleted_by         String?   @db.VarChar(120)
+  customers          customers @relation(fields: [customer_id], references: [id], onDelete: Cascade)
 }
 
 model tokenKey {
