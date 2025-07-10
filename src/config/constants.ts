@@ -38,6 +38,16 @@ export default {
         USER_CREATE: 'User added successfully',
         USER_UPDATE: 'User record Updated',
         USER_DELETE: 'User record removed'
+      },
+      CUSTOMER: {
+        CREATE: 'Customer added successfully'
+      },
+      COLLECTION: {
+        CREATE: 'Collection added successfully',
+        UPDATE: 'Collection updated successfully'
+      },
+      BRANCH: {
+        CREATE: 'Branch added successfully'
       }
     },
     ERROR: {
@@ -69,6 +79,20 @@ export default {
           'Invalid first login attempt, User already resetted the password',
         USER_INACTIVE: 'Please contact you organization',
         ALL: 'Unable to retrieve the users'
+      },
+      CUSTOMER: {
+        CREATE: 'Unable to create customer',
+        ALL: 'Unable to retrieve the customer'
+      },
+      COLLECTION: {
+        CREATE: 'Unable to create collection',
+        UPDATE: 'Unable to update collection',
+        ALL: 'Unable to retrieve the collection'
+      },
+      BRANCH: {
+        CREATE: 'Unable to create branch',
+        ALL: 'Unable to retrieve the branch',
+        DELETE: 'Unable to delete branch'
       }
     }
   },
