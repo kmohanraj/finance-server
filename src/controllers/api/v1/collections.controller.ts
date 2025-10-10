@@ -1,5 +1,5 @@
-import express from 'express';
-import * as CollectionService from '../../../services/collection.service';
+import express from "express";
+import * as CollectionService from "../../../services/collection.service";
 
 export const create = async (req: express.Request, res: express.Response) => {
   const create = await CollectionService.create(
@@ -19,10 +19,7 @@ export const update = async (req: express.Request, res: express.Response) => {
   return res.status(update.status).json({ info: update.message });
 };
 
-export const getAllByCustomer = async (
-  req: express.Request,
-  res: express.Response
-) => {
+export const getAll = async (req: express.Request, res: express.Response) => {
   const getAll = await CollectionService.getAllByCustomer(
     Number(req.params.customerId)
   );

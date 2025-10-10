@@ -47,27 +47,29 @@ model users {
 }
 
 model customers {
-  id               Int           @id @default(autoincrement())
-  branch_id        Int
-  customer_code    String
-  name             String        @db.VarChar(120)
-  mobile           String        @db.VarChar(10)
-  principal_amount Decimal       @db.Decimal(10, 2)
-  payable_amount   Decimal       @db.Decimal(10, 2)
-  address          String        @db.VarChar(200)
-  interest_rate    String        @db.VarChar(10)
-  days_of_interest Int
-  isActive         Boolean?
-  borrowing_date   DateTime      @default(now())
-  next_bill_cycle  DateTime?
-  created_at       DateTime      @default(now())
-  updated_at       DateTime      @updatedAt
-  created_by       String?       @db.VarChar(120)
-  updated_by       String?       @db.VarChar(120)
-  deleted_at       DateTime?
-  deleted_by       String?       @db.VarChar(120)
-  collections      collections[]
-  branches         branches      @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  id                 Int           @id @default(autoincrement())
+  branch_id          Int
+  name               String        @db.VarChar(120)
+  mobile             String        @db.VarChar(10)
+  principal_amount   Decimal       @db.Decimal(10, 2)
+  interest_amount    Decimal       @db.Decimal(10, 2)
+  interest_rate      Int?
+  address            String        @db.VarChar(200)
+  collection_type_id Int
+  days_of_interest   Int
+  is_active          Boolean?      @default(true) @db.TinyInt()
+  start_date         DateTime
+  end_date           DateTime
+  latitude           Decimal?      @db.Decimal(12, 12)
+  longitude          Decimal?      @db.Decimal(12, 12)
+  created_at         DateTime      @default(now())
+  updated_at         DateTime      @updatedAt
+  created_by         String?       @db.VarChar(120)
+  updated_by         String?       @db.VarChar(120)
+  deleted_at         DateTime?
+  deleted_by         String?       @db.VarChar(120)
+  collections        collections[]
+  branches           branches      @relation(fields: [branch_id], references: [id], onDelete: Cascade)
 }
 
 model collections {
@@ -75,10 +77,8 @@ model collections {
   customer_id        Int
   amount             Decimal   @db.Decimal(10, 2)
   description        String?
-  next_bill_cycle    DateTime
-  no_of_dues_pay     Int?
   is_full_settlement Boolean?  @default(false)
-  isPaid             Boolean   @default(false)
+  is_paid            Boolean   @default(false)
   created_by         String?   @db.VarChar(120)
   created_at         DateTime  @default(now())
   updated_at         DateTime  @updatedAt

@@ -1,9 +1,9 @@
-import { Prisma } from '@prisma/client';
-import logger from '../util/logger';
-import * as CollectionRepository from '../repository/collection.repository';
-import * as UserRepository from '../repository/users.repository';
-import CONSTANTS from '../config/constants';
-import { IStatus } from '../types/type';
+import { Prisma } from "@prisma/client";
+import logger from "../util/logger";
+import * as CollectionRepository from "../repository/collection.repository";
+import * as UserRepository from "../repository/users.repository";
+import CONSTANTS from "../config/constants";
+import { IStatus } from "../types/type";
 
 const { MESSAGES, STATUS_CODE } = CONSTANTS;
 
@@ -21,10 +21,9 @@ export const create = async (
     }
     const payload = {
       ...data,
-      isPaid: true,
+      is_paid: true,
       created_by: currentUser.email
     };
-    console.log("----payload", payload)
     const collection = await CollectionRepository.create(payload);
     if (collection) {
       return {
@@ -53,30 +52,31 @@ export const update = async (
   const currentUser = await UserRepository.findByValue({ id: userId });
   const payload = {
     ...data,
-    isPaid: true,
+    is_paid: true,
     updated_by: currentUser?.email
   };
   const update = await CollectionRepository.update(payload, { id });
   if (update) {
     return {
       status: STATUS_CODE.STATUS_200,
-      message: MESSAGES.SUCCESS.COLLECTION.CREATE
+      message: MESSAGES.SUCCESS.COLLECTION.UPDATE
     };
   }
   return {
     status: STATUS_CODE.STATUS_500,
-    message: MESSAGES.ERROR.COLLECTION.CREATE
+    message: MESSAGES.ERROR.COLLECTION.UPDATE
   };
 };
 
 export const getAllByCustomer = async (customerId: number) => {
   try {
     const collections = await CollectionRepository.getAllByCustomer({
-      orderBy: [{ updated_at: 'desc' }],
+      orderBy: [{ updated_at: "desc" }],
       where: {
         customer_id: customerId
       }
     });
+    console.log("---collections", { collections });
     if (collections) {
       return {
         status: STATUS_CODE.STATUS_200,
@@ -85,13 +85,13 @@ export const getAllByCustomer = async (customerId: number) => {
     }
     return {
       status: STATUS_CODE.STATUS_500,
-      message: 'No collections'
+      message: "No collections"
     };
   } catch (err) {
     logger.info(`${MESSAGES.ERROR.COLLECTION.CREATE}, { cause: ${err}}}`);
     return {
       status: CONSTANTS.STATUS_CODE.STATUS_500,
-      message: 'No Collection'
+      message: "No Collection"
     };
   }
 };

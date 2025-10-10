@@ -1,13 +1,13 @@
-import { Prisma } from '@prisma/client';
-import bcryptCompareHash from '../util/bcryptCompareHash';
-import logger, { loginRecords } from '../util/logger';
-import signJWT from '../util/signJWT';
-import * as UserRepository from '../repository/users.repository';
-import CONSTANTS from '../config/constants';
-import generateHashedString from '../util/generateHashedString';
-import { IStatus, IResetPasswordOnFirstLogin } from '../types/type';
-import findOrGenerateKey from '../util/findOrGenerateKey';
-import envVars from '../util/env-vars';
+import { Prisma } from "@prisma/client";
+import bcryptCompareHash from "../util/bcryptCompareHash";
+import logger, { loginRecords } from "../util/logger";
+import signJWT from "../util/signJWT";
+import * as UserRepository from "../repository/users.repository";
+import CONSTANTS from "../config/constants";
+import generateHashedString from "../util/generateHashedString";
+import { IStatus, IResetPasswordOnFirstLogin } from "../types/type";
+import findOrGenerateKey from "../util/findOrGenerateKey";
+import envVars from "../util/env-vars";
 
 const { MESSAGES, STATUS_CODE, ROLE_ID } = CONSTANTS;
 
@@ -146,9 +146,10 @@ export const login = async (email: string, password: string) => {
       return {
         status: STATUS_CODE.STATUS_200,
         message: {
-          user: currentUser?.id,
-          role: currentUser?.role_id,
+          userId: currentUser?.id,
+          roleId: currentUser?.role_id,
           name: currentUser?.name,
+          email: currentUser?.email,
           isFirstLogin: currentUser?.isFirstLogin
         },
         accessToken

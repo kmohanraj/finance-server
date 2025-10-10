@@ -1,5 +1,5 @@
-import express from 'express';
-import * as UserService from '../../../services/users.service';
+import express from "express";
+import * as UserService from "../../../services/users.service";
 
 class UsersController {
   async login(
@@ -9,7 +9,7 @@ class UsersController {
     const { email, password } = req.body;
     const loginData = await UserService.login(email, password);
     if (loginData.accessToken) {
-      res.setHeader('authorization', loginData.accessToken as string);
+      res.setHeader("authorization", loginData.accessToken as string);
     }
     return res.status(loginData.status).json({ info: loginData.message });
   }

@@ -1,8 +1,8 @@
-import { Prisma } from '@prisma/client';
-import logger from '../util/logger';
-import * as BranchRepository from '../repository/branch.repository';
-import * as UserRepository from '../repository/users.repository';
-import CONSTANTS from '../config/constants';
+import { Prisma } from "@prisma/client";
+import logger from "../util/logger";
+import * as BranchRepository from "../repository/branch.repository";
+import * as UserRepository from "../repository/users.repository";
+import CONSTANTS from "../config/constants";
 
 const { MESSAGES, STATUS_CODE } = CONSTANTS;
 
@@ -42,14 +42,37 @@ export const create = async (
   }
 };
 
+export const update = async (
+  data: Prisma.branchesUpdateInput,
+  id: number,
+  userId: number
+) => {
+  const currentUser = await UserRepository.findByValue({ id: userId });
+  const payload = {
+    ...data,
+    updated_by: currentUser?.email
+  };
+  const update = await BranchRepository.update(payload, { id });
+  if (update) {
+    return {
+      status: STATUS_CODE.STATUS_200,
+      message: MESSAGES.SUCCESS.BRANCH.UPDATE
+    };
+  } else {
+    return {
+      status: STATUS_CODE.STATUS_500,
+      message: MESSAGES.ERROR.BRANCH.UPDATE
+    };
+  }
+};
+
 export const remove = async (userId: number, branchId: number) => {
   try {
     const customer = await BranchRepository.remove({ id: branchId });
-    console.log('-----customer', customer);
     if (customer) {
       return {
         status: STATUS_CODE.STATUS_200,
-        message: 'Branch deleted successfully'
+        message: MESSAGES.SUCCESS.BRANCH.DELETE
       };
     }
     return {
@@ -68,7 +91,7 @@ export const remove = async (userId: number, branchId: number) => {
 export const getAll = async () => {
   try {
     const branch = await BranchRepository.getAll({
-      orderBy: [{ updated_at: 'desc' }]
+      orderBy: [{ updated_at: "desc" }]
     });
     if (branch) {
       return {
