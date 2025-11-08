@@ -1,12 +1,15 @@
-import { Prisma } from "@prisma/client";
-import logger from "../util/logger";
+/* eslint-disable indent */
+import { customers, Prisma, collections } from "@prisma/client";
+import logger from "../utils/logger";
 import * as UserRepository from "../repository/users.repository";
 import * as CustomerRepository from "../repository/customers.repository";
-// import * as CollectionRepository from "../repository/collection.repository";
 import CONSTANTS from "../config/constants";
 import { IStatus } from "../types/type";
+import { getCurrentRoleFlags, getCustomerDueDetails } from "../utils/util";
 
 const { MESSAGES, STATUS_CODE } = CONSTANTS;
+
+type CustomerWithCollections = customers & { collections: collections[] };
 
 export const create = async (
   data: Prisma.customersCreateInput,
@@ -17,12 +20,13 @@ export const create = async (
     if (!currentUser) {
       return {
         status: STATUS_CODE.STATUS_401,
-        message: MESSAGES.ERROR.USER.USER_INVALID
+        message: MESSAGES.ERROR.USER.NO_ACCESS
       };
     }
     const payload = {
       ...data,
-      created_by: currentUser.email,
+      org_id: currentUser?.org_id,
+      created_by: currentUser?.email,
       days_of_interest: Number(data.days_of_interest)
     };
     const customer = (await CustomerRepository.create(
@@ -63,11 +67,13 @@ export const create = async (
 export const update = async (
   userId: number,
   id: number,
-  data: Prisma.customersUpdateInput
+  data: Prisma.customersUncheckedUpdateInput
 ) => {
   const currentUser = await UserRepository.findByValue({ id: userId });
   const payload = {
     ...data,
+    org_id:
+      typeof currentUser?.org_id === "number" ? currentUser.org_id : undefined,
     updated_by: currentUser?.email
   };
   const update = await CustomerRepository.update(payload, { id });
@@ -84,18 +90,59 @@ export const update = async (
   }
 };
 
-export const getAll = async () => {
+export const getAll = async (userId: number) => {
   try {
-    const customers = await CustomerRepository.getAll({
-      orderBy: [{ updated_at: "desc" }],
-      where: {
-        deleted_at: null
-      }
-    });
+    const currentUser = await UserRepository.findByValue({ id: userId });
+    const roleFlags = getCurrentRoleFlags(Number(currentUser?.role_id));
+    const query = roleFlags.isAdmin
+      ? {
+          orderBy: [{ updated_at: "desc" as const }],
+          where: {
+            deleted_at: null,
+            org_id: Number(currentUser?.org_id)
+          },
+          include: {
+            collections: true
+          }
+        }
+      : {
+          orderBy: [{ updated_at: "desc" as const }],
+          where: {
+            deleted_at: null,
+            branch_id: Number(currentUser?.branch_id),
+            org_id: Number(currentUser?.org_id)
+          },
+          include: {
+            collections: true
+          }
+        };
+    const customers = await CustomerRepository.getAll(query);
     if (customers) {
+      const result = customers.map((customer) => {
+        const status = getCustomerDueDetails({
+          startDate: customer.start_date,
+          endDate: customer.end_date,
+          duesCount: customer.days_of_interest,
+          collectionType: customer.collection_type_id,
+          isActive: customer.is_active as boolean,
+          collections: (customer as CustomerWithCollections).collections,
+          totalAmount:
+            Number(customer.principal_amount) +
+            Number(customer.interest_amount),
+          totalCollectedAmount: (
+            customer as CustomerWithCollections
+          ).collections.reduce(
+            (acc: number, current: { amount: unknown }) =>
+              acc + Number(current.amount),
+            0
+          )
+        });
+        return { ...customer, status: status };
+      });
+
       return {
         status: CONSTANTS.STATUS_CODE.STATUS_200,
-        message: customers
+        message: result
       };
     }
     return {

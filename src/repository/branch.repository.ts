@@ -1,10 +1,21 @@
 import { Prisma } from "@prisma/client";
 import { PrismaDBClient } from "../app";
-import logger from "../util/logger";
+import logger from "../utils/logger";
 import CONSTANTS from "../config/constants";
 
 const { ERROR } = CONSTANTS.MESSAGES;
 
+const handleDbOperation = async <T>(
+  operation: () => Promise<T>,
+  errorMsg: string
+) => {
+  try {
+    return await operation();
+  } catch (err) {
+    logger.info(`${errorMsg} {cause: ${err}}`);
+    return err;
+  }
+};
 export const create = async (
   data: Prisma.branchesCreateInput | Prisma.branchesUncheckedCreateInput,
   select?: Prisma.branchesSelect
@@ -36,6 +47,12 @@ export const update = async (
     );
   }
 };
+
+export const findByValue = async (data: Prisma.branchesWhereInput) =>
+  handleDbOperation(
+    () => PrismaDBClient.branches.findFirst({ where: data }),
+    ERROR.BRANCH.FIND_BY_ID
+  );
 
 export const remove = async (condition: Prisma.branchesWhereUniqueInput) => {
   try {

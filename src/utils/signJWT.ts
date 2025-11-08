@@ -1,7 +1,8 @@
-import jwt from 'jsonwebtoken';
+import jwt from "jsonwebtoken";
 
 interface IPayload {
   userId?: number;
+  org_id?: number;
   role_id?: number;
 }
 

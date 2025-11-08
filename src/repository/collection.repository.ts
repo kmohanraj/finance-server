@@ -1,4 +1,4 @@
-import logger from "../util/logger";
+import logger from "../utils/logger";
 import { PrismaDBClient } from "../app";
 import { Prisma } from "@prisma/client";
 import CONSTANTS from "../config/constants";

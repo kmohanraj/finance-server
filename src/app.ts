@@ -6,9 +6,9 @@ import helmet from "helmet";
 import path from "path";
 import { PrismaClient } from "@prisma/client";
 import cookieParser from "cookie-parser";
-import logger from "./util/logger";
+import logger from "./utils/logger";
 import CSRFHandler from "./middleware/CSRF/CSRFErrorHandler";
-import corsOrigin from "./util/corsOrigin";
+import corsOrigin from "./utils/corsOrigin";
 import CONSTANTS from "./config/constants";
 import api from "./controllers/routes";
 

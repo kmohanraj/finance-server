@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import logger from "../util/logger";
+import logger from "../utils/logger";
 import * as CollectionRepository from "../repository/collection.repository";
 import * as UserRepository from "../repository/users.repository";
 import CONSTANTS from "../config/constants";
@@ -16,7 +16,7 @@ export const create = async (
     if (!currentUser) {
       return {
         status: STATUS_CODE.STATUS_401,
-        message: MESSAGES.ERROR.USER.USER_INVALID
+        message: MESSAGES.ERROR.USER.NO_ACCESS
       };
     }
     const payload = {
@@ -52,7 +52,6 @@ export const update = async (
   const currentUser = await UserRepository.findByValue({ id: userId });
   const payload = {
     ...data,
-    is_paid: true,
     updated_by: currentUser?.email
   };
   const update = await CollectionRepository.update(payload, { id });
@@ -68,21 +67,24 @@ export const update = async (
   };
 };
 
-export const getAllByCustomer = async (customerId: number) => {
+export const getAllByCustomer = async (userId: number, customerId: number) => {
   try {
-    const collections = await CollectionRepository.getAllByCustomer({
-      orderBy: [{ updated_at: "desc" }],
-      where: {
-        customer_id: customerId
+    const currentUser = await UserRepository.findByValue({ id: userId });
+    if (currentUser) {
+      const collections = await CollectionRepository.getAllByCustomer({
+        orderBy: [{ updated_at: "desc" }],
+        where: {
+          customer_id: customerId
+        }
+      });
+      if (collections) {
+        return {
+          status: STATUS_CODE.STATUS_200,
+          message: collections
+        };
       }
-    });
-    console.log("---collections", { collections });
-    if (collections) {
-      return {
-        status: STATUS_CODE.STATUS_200,
-        message: collections
-      };
     }
+
     return {
       status: STATUS_CODE.STATUS_500,
       message: "No collections"

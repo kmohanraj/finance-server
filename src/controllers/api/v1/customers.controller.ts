@@ -24,6 +24,6 @@ export const remove = async (req: express.Request, res: express.Response) => {
 };
 
 export const getAll = async (req: express.Request, res: express.Response) => {
-  const getAll = await CustomerService.getAll();
+  const getAll = await CustomerService.getAll(Number(req.params.userId));
   return res.status(getAll.status).json({ info: getAll.message });
 };

@@ -26,6 +26,6 @@ export const remove = async (req: express.Request, res: express.Response) => {
 };
 
 export const getAll = async (req: express.Request, res: express.Response) => {
-  const branches = await BranchService.getAll();
+  const branches = await BranchService.getAll(Number(req.params.userId));
   return res.status(branches.status).json({ info: branches.message });
 };

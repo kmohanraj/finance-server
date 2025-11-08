@@ -1,12 +1,11 @@
-import express from 'express';
-import * as UserValidator from '../helper/user/user.body.validator';
-import { userParamsValidator } from '../helper/user/user.params.validator';
-
+import express from "express";
+import * as UserValidator from "../helper/user/user.body.validator";
+import { userParamsValidator } from "../helper/user/user.params.validator";
 import genericErrorMessage, {
   IErrorStatus
-} from '../../util/genericErrorMessage';
-import CONSTANTS from '../../config/constants';
-import * as UserRepository from '../../repository/users.repository';
+} from "../../utils/genericErrorMessage";
+import CONSTANTS from "../../config/constants";
+import * as UserRepository from "../../repository/users.repository";
 
 export const loginValidator = async (
   req: express.Request,
@@ -27,7 +26,7 @@ export const loginValidator = async (
     if (!user) {
       return genericErrorMessage(
         CONSTANTS.STATUS_CODE.STATUS_400 as IErrorStatus,
-        'User record not Found',
+        "User record not Found",
         res
       );
     } else {
@@ -69,15 +68,17 @@ export const registerValidator = async (
         res
       );
     } else {
-      const user = await UserRepository.findOne({
-        id: Number(req.params.userId),
-        email: req.body.email.toLocaleLowerCase()
-      });
-      if (!user) {
-        return next();
-      } else {
-        return res.sendStatus(CONSTANTS.STATUS_CODE.STATUS_409);
-      }
+      // const user = await UserRepository.findOne({
+      //   id: Number(req.params.userId),
+      //   email: req.body.email.toLocaleLowerCase()
+      // });
+      // console.log("---user-->>>", { user });
+      // if (!user) {
+      return next();
+      // } else {
+      //   return res.status(CONSTANTS.STATUS_CODE.STATUS_400).json(error.details);
+      //   return res.sendStatus(CONSTANTS.STATUS_CODE.STATUS_409);
+      // }
     }
   }
 };

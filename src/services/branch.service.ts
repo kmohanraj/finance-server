@@ -1,9 +1,9 @@
 import { Prisma } from "@prisma/client";
-import logger from "../util/logger";
+import logger from "../utils/logger";
 import * as BranchRepository from "../repository/branch.repository";
 import * as UserRepository from "../repository/users.repository";
 import CONSTANTS from "../config/constants";
-
+import { getCurrentRoleFlags } from "../utils/util";
 const { MESSAGES, STATUS_CODE } = CONSTANTS;
 
 export const create = async (
@@ -12,15 +12,19 @@ export const create = async (
 ) => {
   try {
     const currentUser = await UserRepository.findByValue({ id: currentUserId });
-    if (!currentUser) {
+    const rolesFlags = getCurrentRoleFlags(Number(currentUser?.role_id));
+    const isManager = rolesFlags.isManager;
+    const isEmployeeWithoutUser = rolesFlags.isEmployee && !currentUser;
+    if (isManager || isEmployeeWithoutUser) {
       return {
         status: STATUS_CODE.STATUS_401,
-        message: MESSAGES.ERROR.USER.USER_INVALID
+        message: MESSAGES.ERROR.USER.NO_ACCESS
       };
     }
     const payload = {
       ...data,
-      created_by: currentUser.email
+      org_id: currentUser?.org_id,
+      created_by: currentUser?.email
     };
     const branch = await BranchRepository.create(payload);
     if (branch) {
@@ -88,17 +92,41 @@ export const remove = async (userId: number, branchId: number) => {
   }
 };
 
-export const getAll = async () => {
+export const getAll = async (userId: number) => {
   try {
-    const branch = await BranchRepository.getAll({
-      orderBy: [{ updated_at: "desc" }]
-    });
-    if (branch) {
-      return {
-        status: CONSTANTS.STATUS_CODE.STATUS_200,
-        message: branch
-      };
+    const currentUser = await UserRepository.findByValue({ id: userId });
+    const rolesFlags = getCurrentRoleFlags(Number(currentUser?.role_id));
+    if (rolesFlags.isAdmin && currentUser) {
+      const branch = await BranchRepository.getAll({
+        orderBy: [{ updated_at: "desc" }],
+        where: {
+          org_id: Number(currentUser?.org_id)
+        }
+      });
+      if (branch) {
+        return {
+          status: CONSTANTS.STATUS_CODE.STATUS_200,
+          message: branch
+        };
+      }
     }
+
+    if (rolesFlags.isManager) {
+      const branch = await BranchRepository.getAll({
+        orderBy: [{ updated_at: "desc" }],
+        where: {
+          id: Number(currentUser?.branch_id),
+          org_id: Number(currentUser?.org_id)
+        }
+      });
+      if (branch) {
+        return {
+          status: CONSTANTS.STATUS_CODE.STATUS_200,
+          message: branch
+        };
+      }
+    }
+
     return {
       status: CONSTANTS.STATUS_CODE.STATUS_500,
       message: CONSTANTS.MESSAGES.ERROR.BRANCH.ALL

@@ -1,7 +1,7 @@
-import logger from '../util/logger';
-import { PrismaDBClient } from '../app';
-import { Prisma } from '@prisma/client';
-import CONSTANTS from '../config/constants';
+import logger from "../utils/logger";
+import { PrismaDBClient } from "../app";
+import { Prisma } from "@prisma/client";
+import CONSTANTS from "../config/constants";
 
 const { ERROR } = CONSTANTS.MESSAGES;
 
@@ -20,7 +20,7 @@ export const create = async (
   }
 };
 export const update = async (
-  data: Prisma.usersUpdateInput,
+  data: Prisma.usersUncheckedUpdateInput,
   condition: Prisma.usersWhereInput
 ) => {
   try {
@@ -48,7 +48,7 @@ export const findOne = async (data: Prisma.usersWhereInput) => {
 };
 export const findAll = async () => {
   try {
-    return await PrismaDBClient.users.findMany({ orderBy: { name: 'asc' } });
+    return await PrismaDBClient.users.findMany({ orderBy: { name: "asc" } });
   } catch (err) {
     logger.info(`${ERROR.USER.USER_FETCH_ALL}, {cause: ${err}}`);
   }

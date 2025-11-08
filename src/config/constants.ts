@@ -9,13 +9,13 @@ export default {
     TEST: "test"
   },
   ROLE_ID: {
-    SUPER_ADMIN: "Super Admin",
+    SUPER_ADMIN: "SuperAdmin",
     SUPER_ID: 1,
-    ORG_ADMIN: "Org Admin",
-    ORG_ID: 2,
     ADMIN: "Admin",
-    ADMIN_ID: 3,
-    EMPLOYEE: "EMPLOYEE",
+    ADMIN_ID: 2,
+    MANAGER: "Manager",
+    MANAGER_ID: 3,
+    EMPLOYEE: "Employee",
     EMPLOYEE_ID: 4
   },
   STATUS_CODE: {
@@ -51,6 +51,12 @@ export default {
         CREATE: "Branch added successfully",
         UPDATE: "Branch updated successfully",
         DELETE: "Branch deleted successfully"
+      },
+      ORGANIZATION: {
+        CREATE: "Organization added successfully",
+        UPDATE: "Organization updated successfully",
+        DELETE: "Organization deleted successfully",
+        STATUS: "Organization status updated successfully"
       }
     },
     ERROR: {
@@ -65,22 +71,31 @@ export default {
         ROLE_GET: "Error while getting role record",
         GET_ALL: "Unable to get the role"
       },
+      ORGANIZATION: {
+        CREATE: "Unable to create the organization",
+        UPDATE: "Unable to update the organization",
+        GET_ALL: "Unable to get the organization",
+        FIND_BY_ID: "Unable to find the organization",
+        DELETE: "Unable to delete the organization",
+        STATUS: "Unable to update the status",
+        EXISTS: "Organization already exists"
+      },
       USER: {
-        USER_ALREADY_EXISTS: "User record already found",
+        EXISTS: "User already exists",
         USER_UPDATE: "Unable to update user record",
         USER_DELETE: "Unable to delete user record",
         FIND_BY_ID: "Unable to find the user",
         USER_FETCH_ALL: "Unable to retrieve user records",
         USER_GET_USER: "Unable to get user",
-        USER_INVALID: "Invalid userId Parameter",
+        NO_ACCESS: "No Access",
         USER_CREATE: "Unable to create user",
-        USER_PASSWORD_NOT_MATCH: "Passwords does not Match",
+        USER_PASSWORD_NOT_MATCH: "Invalid credentials or inactive account",
         INVALID_OLD_PASSWORD: "Old password is invalid",
         USER_LOGIN: "Unable to Login",
         USER_NOT_FOUND: "User record not found",
         INVALID_FIRST_LOGIN:
-          "Invalid first login attempt, User already resetted the password",
-        USER_INACTIVE: "Please contact you organization",
+          "Invalid first login attempt, User already reset the password",
+        USER_INACTIVE: "Invalid credentials or inactive account",
         ALL: "Unable to retrieve the users"
       },
       CUSTOMER: {
@@ -97,7 +112,8 @@ export default {
         CREATE: "Unable to create branch",
         UPDATE: "Unable to update branch",
         ALL: "Unable to retrieve the branch",
-        DELETE: "Unable to delete branch"
+        DELETE: "Unable to delete branch",
+        FIND_BY_ID: "Unable to find the branches"
       }
     }
   },

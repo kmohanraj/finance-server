@@ -17,59 +17,88 @@ model roles {
 }
 
 model branches {
-  id         Int         @id @default(autoincrement())
-  name       String      @db.VarChar(120)
-  customers  customers[]
-  created_at DateTime    @default(now())
-  updated_at DateTime    @updatedAt
-  created_by String?     @db.VarChar(120)
-  updated_by String?     @db.VarChar(120)
+  id            Int            @id @default(autoincrement())
+  name          String         @db.VarChar(120)
+  org_id        Int
+  customers     customers[]
+  users users[]
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @updatedAt
+  created_by    String?        @db.VarChar(120)
+  updated_by    String?        @db.VarChar(120)
+  organizations organizations? @relation(fields: [org_id], references: [id], onDelete: Cascade)
 }
 
 model users {
-  id           Int       @id @default(autoincrement())
-  name         String    @db.VarChar(120)
-  email        String    @db.VarChar(120)
-  password     String    @db.VarChar(200)
-  phone        String    @db.VarChar(10)
-  access_token String?   @db.VarChar(500)
-  isFirstLogin Boolean   @default(true) @db.TinyInt()
-  is_active    Boolean   @default(true) @db.TinyInt()
-  role_id      Int
-  branch_id    Int?
-  created_at   DateTime  @default(now())
-  updated_at   DateTime  @updatedAt
-  created_by   String?   @db.VarChar(120)
-  updated_by   String?   @db.VarChar(120)
-  deleted_at   DateTime?
-  deleted_by   String?   @db.VarChar(120)
-  roles        roles     @relation(fields: [role_id], references: [id])
+  id            Int            @id @default(autoincrement())
+  name          String         @db.VarChar(120)
+  email         String         @db.VarChar(120)
+  password      String         @db.VarChar(200)
+  phone         String?         @db.VarChar(10)
+  access_token  String?        @db.VarChar(500)
+  isFirstLogin  Boolean        @default(true) @db.TinyInt()
+  is_active     Boolean        @default(true) @db.TinyInt()
+  role_id       Int
+  branch_id     Int?
+  org_id        Int?
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @updatedAt
+  created_by    String?        @db.VarChar(120)
+  updated_by    String?        @db.VarChar(120)
+  deleted_at    DateTime?
+  deleted_by    String?        @db.VarChar(120)
+  roles         roles          @relation(fields: [role_id], references: [id])
+  organizations organizations? @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  branches       branches?     @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+}
+
+model organizations {
+  id             Int         @id @default(autoincrement())
+  name           String      @db.VarChar(120)
+  email          String      @db.VarChar(120)
+  customer_limit String?
+  group_limit    String?
+  logo           String      @db.VarChar(120)
+  phone          String      @db.VarChar(10)
+  address        String      @db.VarChar(250)
+  is_active      Boolean     @default(true) @db.TinyInt()
+  created_at     DateTime    @default(now())
+  updated_at     DateTime    @updatedAt
+  created_by     String?     @db.VarChar(120)
+  updated_by     String?     @db.VarChar(120)
+  deleted_at     DateTime?
+  deleted_by     String?     @db.VarChar(120)
+  users          users[]
+  branches       branches[]
+  customers      customers[]
 }
 
 model customers {
-  id                 Int           @id @default(autoincrement())
+  id                 Int            @id @default(autoincrement())
   branch_id          Int
-  name               String        @db.VarChar(120)
-  mobile             String        @db.VarChar(10)
-  principal_amount   Decimal       @db.Decimal(10, 2)
-  interest_amount    Decimal       @db.Decimal(10, 2)
-  interest_rate      Int?
-  address            String        @db.VarChar(200)
+  org_id             Int
+  name               String         @db.VarChar(120)
+  mobile             String         @db.VarChar(10)
+  principal_amount   Decimal        @db.Decimal(10, 2)
+  interest_amount    Decimal        @db.Decimal(10, 2)
+  interest_rate      Decimal        @db.Decimal(2, 2)
+  address            String         @db.VarChar(200)
   collection_type_id Int
   days_of_interest   Int
-  is_active          Boolean?      @default(true) @db.TinyInt()
+  is_active          Boolean?       @default(true) @db.TinyInt()
   start_date         DateTime
   end_date           DateTime
-  latitude           Decimal?      @db.Decimal(12, 12)
-  longitude          Decimal?      @db.Decimal(12, 12)
-  created_at         DateTime      @default(now())
-  updated_at         DateTime      @updatedAt
-  created_by         String?       @db.VarChar(120)
-  updated_by         String?       @db.VarChar(120)
+  latitude           Decimal?       @db.Decimal(12, 12)
+  longitude          Decimal?       @db.Decimal(12, 12)
+  created_at         DateTime       @default(now())
+  updated_at         DateTime       @updatedAt
+  created_by         String?        @db.VarChar(120)
+  updated_by         String?        @db.VarChar(120)
   deleted_at         DateTime?
-  deleted_by         String?       @db.VarChar(120)
+  deleted_by         String?        @db.VarChar(120)
   collections        collections[]
-  branches           branches      @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  branches           branches       @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  organizations      organizations? @relation(fields: [org_id], references: [id], onDelete: Cascade)
 }
 
 model collections {

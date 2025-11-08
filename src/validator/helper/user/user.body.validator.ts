@@ -1,5 +1,5 @@
-import Joi from 'joi';
-import express from 'express';
+import Joi from "joi";
+import express from "express";
 
 const commonParams = (isRequired: boolean) => {
   switch (isRequired) {
@@ -16,11 +16,13 @@ const commonParams = (isRequired: boolean) => {
           )
           .required()
           .messages({
-            'string.pattern.base':
-              'Password Must be more than 8 characters and contain an uppercase, lowercase letter with a number and special character'
+            "string.pattern.base":
+              "Password Must be more than 8 characters and contain an uppercase, lowercase letter with a number and special character"
           }),
         phone: Joi.string().required(),
-        role_id: Joi.number().integer().valid(1, 2, 3, 4).required()
+        role_id: Joi.number().integer().valid(1, 2, 3, 4).required(),
+        branch_id: Joi.number().required().allow(null),
+        org_id: Joi.number().integer().required()
       };
     case false:
       return Joi.object({
@@ -28,7 +30,10 @@ const commonParams = (isRequired: boolean) => {
         phone: Joi.string().optional(),
         email: Joi.string().optional(),
         password: Joi.string().optional(),
-        role_id: Joi.number().optional()
+        is_active: Joi.boolean().optional(),
+        role_id: Joi.number().optional(),
+        branch_id: Joi.number().optional(),
+        org_id: Joi.number().optional()
       });
     default:
       return null;
@@ -40,7 +45,7 @@ export const regValidator = (
 ): Joi.ValidationResult => {
   return Joi.object()
     .keys(commonParams(true) as unknown as Joi.PartialSchemaMap)
-    .prefs({ errors: { label: 'key' } })
+    .prefs({ errors: { label: "key" } })
     .validate(body);
 };
 
@@ -48,8 +53,8 @@ export const updateValidator = (
   body: express.RequestHandler
 ): Joi.ValidationResult => {
   return Joi.object()
-    .keys({ id: Joi.number().required(), data: commonParams(false) })
-    .prefs({ errors: { label: 'key' } })
+    .keys({ data: commonParams(false) })
+    .prefs({ errors: { label: "key" } })
     .validate(body);
 };
 
@@ -62,7 +67,7 @@ export const resetPassword = (
       oldPassword: Joi.string().required(),
       newPassword: Joi.string().required()
     })
-    .prefs({ errors: { label: 'key' } })
+    .prefs({ errors: { label: "key" } })
     .validate(body);
 };
 
@@ -74,6 +79,6 @@ export const loginBodyValidator = (
       email: Joi.string().required(),
       password: Joi.string().required()
     })
-    .prefs({ errors: { label: 'key' } })
+    .prefs({ errors: { label: "key" } })
     .validate(body);
 };

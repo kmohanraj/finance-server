@@ -1,23 +1,23 @@
-import CONSTANTS from '../../src/config/constants';
-import logger from '../../src/util/logger';
-import { prisma } from '../seed';
+import CONSTANTS from "../../src/config/constants";
+import logger from "../../src/utils/logger";
+import { prisma } from "../seed";
 
 const data = [
   {
     id: 1,
-    name: 'Super Admin'
+    name: "SuperAdmin"
   },
   {
     id: 2,
-    name: 'Org Admin'
+    name: "Admin"
   },
   {
     id: 3,
-    name: 'Admin'
+    name: "Manager"
   },
   {
     id: 4,
-    name: 'Employee'
+    name: "Employee"
   }
 ];
 

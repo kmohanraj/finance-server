@@ -27,22 +27,19 @@ class UsersController {
     req: express.Request,
     res: express.Response
   ): Promise<express.Response> {
-    const { userId: currentUserId } = req.params;
-    const registerResult = await UserService.register(
-      req.body,
-      Number(currentUserId)
-    );
+    const { userId } = req.params;
+    const registerResult = await UserService.register(req.body, Number(userId));
     return res
       .status(registerResult.status)
       .json({ info: registerResult.message });
   }
 
   async update(req: express.Request, res: express.Response) {
-    const { id, data } = req.body;
+    const { data } = req.body;
     delete data.allowedRole;
     const response = await UserService.update(
       data,
-      id,
+      Number(req.params.id),
       Number(req.params.userId)
     );
     return res.status(response.status).json({ info: response.message });

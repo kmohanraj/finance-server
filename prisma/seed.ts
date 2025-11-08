@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import logger from "../src/util/logger";
+import logger from "../src/utils/logger";
 import userSeeder from "../prisma/seeders/user";
 import roleSeeder from "../prisma/seeders/role";
 
