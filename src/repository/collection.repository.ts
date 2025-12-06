@@ -1,7 +1,7 @@
-import logger from '../util/logger';
-import { PrismaDBClient } from '../app';
-import { Prisma } from '@prisma/client';
-import CONSTANTS from '../config/constants';
+import logger from "../utils/logger";
+import { PrismaDBClient } from "../app";
+import { Prisma } from "@prisma/client";
+import CONSTANTS from "../config/constants";
 
 const { ERROR } = CONSTANTS.MESSAGES;
 

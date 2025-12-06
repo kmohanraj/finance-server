@@ -1,6 +1,6 @@
-import sharp from 'sharp';
-import logger from './logger';
-import CONSTANTS from '../config/constants';
+import sharp from "sharp";
+import logger from "./logger";
+import CONSTANTS from "../config/constants";
 
 class ImageManipulator {
   async resize(inputBuffer: Buffer) {

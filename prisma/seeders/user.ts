@@ -1,19 +1,20 @@
-import { Prisma } from '@prisma/client';
-import logger from '../../src/util/logger';
-import { prisma } from '../seed';
-import CONSTANTS from '../../src/config/constants';
+import { Prisma } from "@prisma/client";
+import logger from "../../src/utils/logger";
+import { prisma } from "../seed";
+import CONSTANTS from "../../src/config/constants";
 
 const data: Prisma.usersUncheckedCreateInput[] = [
   {
     id: 1,
-    name: 'Super Admin',
-    email: 'superadmin@gmail.com',
-    password: '$2a$10$BOPJZWbu/PPXZXDcU4t7gumtCRsEHBdeikbolL1xXhdJNN/wTYt6y',
-    phone: '9876543210',
-    created_by: 'SYSTEM',
-    updated_by: 'SYSTEM',
+    name: "Super Admin",
+    email: "superadmin@gmail.com",
+    password: "$2a$10$BOPJZWbu/PPXZXDcU4t7gumtCRsEHBdeikbolL1xXhdJNN/wTYt6y",
+    phone: "9876543210",
+    created_by: "SYSTEM",
+    updated_by: "SYSTEM",
     role_id: 1,
-    isFirstLogin: false
+    isFirstLogin: false,
+    org_id: null
   }
   // {
   //   id: 2,

@@ -18,11 +18,11 @@
     "rules": {
       "prettier/prettier": [
         "error",
-        { "singleQuote": true, "semi": true, "trailingComma": "none" }
+        { "singleQuote": false, "semi": true, "trailingComma": "none" }
       ],
       "indent": ["error", 2, { "SwitchCase": 1 }],
       "linebreak-style": ["error", "unix"],
-      "quotes": ["error", "single"],
+      // "quotes": ["error", "single"],
       "semi": ["error", "always"],
       "no-unused-vars": "error",
       "no-var": "error",

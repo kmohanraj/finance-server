@@ -1,15 +1,15 @@
-import { PrismaClient } from '@prisma/client';
-import logger from '../src/util/logger';
-import userSeeder from '../prisma/seeders/user';
-import roleSeeder from '../prisma/seeders/role';
+import { PrismaClient } from "@prisma/client";
+import logger from "../src/utils/logger";
+import userSeeder from "../prisma/seeders/user";
+import roleSeeder from "../prisma/seeders/role";
 
 export const prisma = new PrismaClient();
 
 async function main() {
   await roleSeeder();
-  logger.info('[Success] Role seed data updated');
+  logger.info("[Success] Role seed data updated");
   await userSeeder();
-  logger.info('[Success] User seed data updated');
+  logger.info("[Success] User seed data updated");
 }
 
 main()

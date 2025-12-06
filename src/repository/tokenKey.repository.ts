@@ -1,7 +1,7 @@
-import { Prisma } from '@prisma/client';
-import { PrismaDBClient } from '../app';
-import logger from '../util/logger';
-import CONSTANTS from '../config/constants';
+import { Prisma } from "@prisma/client";
+import { PrismaDBClient } from "../app";
+import logger from "../utils/logger";
+import CONSTANTS from "../config/constants";
 
 const { TOKEN_KEY } = CONSTANTS.MESSAGES.ERROR;
 

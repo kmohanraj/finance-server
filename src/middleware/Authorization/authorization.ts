@@ -1,6 +1,6 @@
-import express from 'express';
-import CONSTANTS from '../../config/constants';
-import * as RoleRepo from '../../repository/roles.repository';
+import express from "express";
+import CONSTANTS from "../../config/constants";
+import * as RoleRepo from "../../repository/roles.repository";
 
 class Authorization {
   isTokenFound(
@@ -8,7 +8,7 @@ class Authorization {
     res: express.Response,
     next: express.NextFunction
   ): express.Response | unknown {
-    if (!req.headers['authorization'])
+    if (!req.headers["authorization"])
       return res
         .status(CONSTANTS.STATUS_CODE.STATUS_401)
         .json({ info: CONSTANTS.AUTHORIZATION_RESPONSES.TOKEN_NOT_FOUND });
@@ -27,15 +27,26 @@ class Authorization {
     return next();
   }
 
-  async orgAdmin(
+  async Admin(
     req: express.Request,
     res: express.Response,
     next: express.NextFunction
   ) {
     const getRoles = await RoleRepo.getRoleName({
-      name: CONSTANTS.ROLE_ID.ORG_ADMIN
+      name: CONSTANTS.ROLE_ID.ADMIN
     });
-    console.log('getRoles', getRoles);
+    req.body.allowedRole = [getRoles?.id];
+    return next();
+  }
+
+  async Manager(
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) {
+    const getRoles = await RoleRepo.getRoleName({
+      name: CONSTANTS.ROLE_ID.MANAGER
+    });
     req.body.allowedRole = [getRoles?.id];
     return next();
   }

@@ -1,5 +1,5 @@
-import { createLogger, format, transports } from 'winston';
-import CONSTANTS from '../config/constants';
+import { createLogger, format, transports } from "winston";
+import CONSTANTS from "../config/constants";
 
 const logFormat = format.printf(
   ({ level, message, timestamp, ...metaData }) => {
@@ -27,10 +27,10 @@ switch (process.env.NODE_ENV) {
 }
 
 const logger = createLogger({
-  level: 'debug',
+  level: "debug",
   transports: [
     new transports.Console({
-      level: 'info',
+      level: "info",
       silent,
       format: format.combine(
         format.colorize(),
@@ -41,7 +41,7 @@ const logger = createLogger({
     }),
     new transports.File({
       filename: `${process.cwd()}/src/logs/app.log`,
-      level: 'debug',
+      level: "debug",
       maxsize: 10 * 1000000,
       maxFiles: 10
     })
@@ -49,10 +49,10 @@ const logger = createLogger({
 });
 
 const loginRecords = createLogger({
-  level: 'debug',
+  level: "debug",
   transports: [
     new transports.Console({
-      level: 'info',
+      level: "info",
       silent,
       format: format.combine(
         format.colorize(),
@@ -63,7 +63,7 @@ const loginRecords = createLogger({
     }),
     new transports.File({
       filename: `${process.cwd()}/src/logs/login-attempts.log`,
-      level: 'debug',
+      level: "debug",
       maxsize: 10 * 1000000,
       maxFiles: 10
     })
@@ -71,10 +71,10 @@ const loginRecords = createLogger({
 });
 
 const CSRFEvents = createLogger({
-  level: 'debug',
+  level: "debug",
   transports: [
     new transports.Console({
-      level: 'info',
+      level: "info",
       silent,
       format: format.combine(
         format.colorize(),
@@ -85,7 +85,7 @@ const CSRFEvents = createLogger({
     }),
     new transports.File({
       filename: `${process.cwd()}/src/logs/login-attempts.log`,
-      level: 'debug',
+      level: "debug",
       maxsize: 10 * 1000000,
       maxFiles: 10
     })
