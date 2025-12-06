@@ -27,13 +27,25 @@ class Authorization {
     return next();
   }
 
-  async orgAdmin(
+  async Admin(
     req: express.Request,
     res: express.Response,
     next: express.NextFunction
   ) {
     const getRoles = await RoleRepo.getRoleName({
       name: CONSTANTS.ROLE_ID.ADMIN
+    });
+    req.body.allowedRole = [getRoles?.id];
+    return next();
+  }
+
+  async Manager(
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) {
+    const getRoles = await RoleRepo.getRoleName({
+      name: CONSTANTS.ROLE_ID.MANAGER
     });
     req.body.allowedRole = [getRoles?.id];
     return next();

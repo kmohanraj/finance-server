@@ -81,7 +81,7 @@ model customers {
   mobile             String         @db.VarChar(10)
   principal_amount   Decimal        @db.Decimal(10, 2)
   interest_amount    Decimal        @db.Decimal(10, 2)
-  interest_rate      Decimal        @db.Decimal(2, 2)
+  interest_rate      Decimal?        @db.Decimal(10, 2)
   address            String         @db.VarChar(200)
   collection_type_id Int
   days_of_interest   Int

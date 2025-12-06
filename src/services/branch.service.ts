@@ -95,6 +95,7 @@ export const remove = async (userId: number, branchId: number) => {
 export const getAll = async (userId: number) => {
   try {
     const currentUser = await UserRepository.findByValue({ id: userId });
+    console.log("----currentUser", { currentUser });
     const rolesFlags = getCurrentRoleFlags(Number(currentUser?.role_id));
     if (rolesFlags.isAdmin && currentUser) {
       const branch = await BranchRepository.getAll({
@@ -103,6 +104,7 @@ export const getAll = async (userId: number) => {
           org_id: Number(currentUser?.org_id)
         }
       });
+      console.log("----branch--0", { branch });
       if (branch) {
         return {
           status: CONSTANTS.STATUS_CODE.STATUS_200,
@@ -119,6 +121,23 @@ export const getAll = async (userId: number) => {
           org_id: Number(currentUser?.org_id)
         }
       });
+      console.log("----branch--1", { branch });
+      if (branch) {
+        return {
+          status: CONSTANTS.STATUS_CODE.STATUS_200,
+          message: branch
+        };
+      }
+    }
+    if (rolesFlags.isEmployee) {
+      const branch = await BranchRepository.getAll({
+        orderBy: [{ updated_at: "desc" }],
+        where: {
+          id: Number(currentUser?.branch_id),
+          org_id: Number(currentUser?.org_id)
+        }
+      });
+      console.log("----branch--1", { branch });
       if (branch) {
         return {
           status: CONSTANTS.STATUS_CODE.STATUS_200,

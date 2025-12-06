@@ -1,4 +1,3 @@
-import { Decimal } from "@prisma/client/runtime";
 import moment from "moment";
 
 export interface SimpleStatusParams {
@@ -104,9 +103,8 @@ export const getCustomerDueDetails = ({
   endDate,
   duesCount,
   collectionType,
-  collections,
-  totalAmount,
-  totalCollectedAmount
+  isActive,
+  collections
 }: SimpleStatusParams & {
   totalAmount: number;
   totalCollectedAmount: number;
@@ -141,20 +139,22 @@ export const getCustomerDueDetails = ({
     //   paidDues,
     //   duesCount
     // };
-    if (overdueDues <= 0 && totalCollectedAmount >= Number(totalAmount)) {
-      return "Closed";
-    }
+    // if (overdueDues <= 0 && totalCollectedAmount >= Number(totalAmount)) {
+    //   return "Closed";
+    // }
     return "Overdue";
   }
 
   // If dues are up to date
-  if (overdueDues <= 0) {
+  if (overdueDues <= 0 && isActive) {
     // return {
     //   status: "Paid",
     //   paidDues,
     //   duesCount
     // };
     return "Paid";
+  } else if (!isActive) {
+    return "Closed";
   }
 
   // If dues are pending but end date not passed

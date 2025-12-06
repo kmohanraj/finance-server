@@ -13,7 +13,6 @@ export default async (
   const userData = await UsersRepository.findByValue({
     id: Number(req.params.userId)
   });
-  console.log("---userData", { userData });
   if (!userData) {
     return res
       .status(CONSTANTS.STATUS_CODE.STATUS_400)

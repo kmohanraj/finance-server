@@ -27,6 +27,37 @@ const getCustomers = async (condition: Prisma.customersWhereInput) => {
   });
 };
 
+const getCustomerDues = (customers: CustomerWithCollections[]) => {
+  const result = customers?.map((customer: CustomerWithCollections) => {
+    const status = getCustomerDueDetails({
+      startDate: customer.start_date,
+      endDate: customer.end_date,
+      duesCount: customer.days_of_interest,
+      collectionType: customer.collection_type_id,
+      isActive: customer.is_active as boolean,
+      collections: (customer as CustomerWithCollections).collections,
+      totalAmount:
+        Number(customer.principal_amount) + Number(customer.interest_amount),
+      totalCollectedAmount: (
+        customer as CustomerWithCollections
+      ).collections.reduce(
+        (acc: number, current: { amount: unknown }) =>
+          acc + Number(current.amount),
+        0
+      )
+    });
+    return { ...customer, status: status };
+  });
+  return result
+    .filter((customer: { status: string }) =>
+      ["Overdue", "Late"].includes(customer.status)
+    )
+    .sort(
+      (a: { status: string | number }, b: { status: string | number }) =>
+        order[a.status] - order[b.status]
+    );
+};
+
 const getCollectionData = (
   customers: (customers & { collections: collections[] })[]
 ) => {
@@ -79,38 +110,43 @@ export const getAll = async (userId: number) => {
   };
 
   const getAdminData = async () => {
-    const branchCount = await PrismaDBClient.branches.count({
-      where: { org_id: currentUserOrgId }
-    });
     const employeeCount = await PrismaDBClient.users.count({
       where: { org_id: currentUserOrgId }
     });
     const today = getTimeZone();
-    const customers = await getCustomers({ org_id: currentUserOrgId });
-    const result = customers.map((customer) => {
-      const status = getCustomerDueDetails({
-        startDate: customer.start_date,
-        endDate: customer.end_date,
-        duesCount: customer.days_of_interest,
-        collectionType: customer.collection_type_id,
-        isActive: customer.is_active as boolean,
-        collections: (customer as CustomerWithCollections).collections,
-        totalAmount:
-          Number(customer.principal_amount) + Number(customer.interest_amount),
-        totalCollectedAmount: (
-          customer as CustomerWithCollections
-        ).collections.reduce(
-          (acc: number, current: { amount: unknown }) =>
-            acc + Number(current.amount),
-          0
-        )
-      });
-      return { ...customer, status: status };
+    const customers = await getCustomers({
+      org_id: currentUserOrgId,
+      is_active: true
     });
-
-    const customerDues = result
-      .filter((customer) => ["Overdue", "Late"].includes(customer.status))
-      .sort((a, b) => order[a.status] - order[b.status]);
+    const branchTotals = new Map();
+    customers.forEach((customer) => {
+      console.log("----customer.principal_amount", {
+        prin: customer.principal_amount,
+        branchId: customer.branch_id
+      });
+      const branchId = customer.branch_id;
+      const branchName = customer.branches.name;
+      const principal =
+        Number(customer.principal_amount) + Number(customer.interest_amount);
+      const collection = customer.collections.reduce(
+        (current, acc) => Number(current) + Number(acc.amount) || 0,
+        0
+      );
+      if (!branchTotals.has(branchId)) {
+        branchTotals.set(branchId, {
+          branch_id: branchId,
+          name: branchName,
+          total: 0,
+          collection: 0
+        });
+      }
+      const branchData = branchTotals.get(branchId);
+      branchData.total += principal;
+      branchData.collection += collection;
+    });
+    const branchData = Array.from(branchTotals.values());
+    console.log("-----branchData", { branchData });
+    const customerDues = getCustomerDues(customers);
     const limit = 10;
     const newCustomers = customers
       .filter(
@@ -126,7 +162,8 @@ export const getAll = async (userId: number) => {
 
     const collection = getCollectionData(customers);
     return {
-      totalBranch: branchCount,
+      totalBranch: branchData?.length,
+      branchData,
       totalEmployee: employeeCount,
       totalCustomer: customers.length,
       totalAmount: totalAmount,
@@ -150,29 +187,7 @@ export const getAll = async (userId: number) => {
         branch_id: Number(currentUser?.branch_id)
       }
     });
-    const result = customers.map((customer) => {
-      const status = getCustomerDueDetails({
-        startDate: customer.start_date,
-        endDate: customer.end_date,
-        duesCount: customer.days_of_interest,
-        collectionType: customer.collection_type_id,
-        isActive: customer.is_active as boolean,
-        collections: (customer as CustomerWithCollections).collections,
-        totalAmount:
-          Number(customer.principal_amount) + Number(customer.interest_amount),
-        totalCollectedAmount: (
-          customer as CustomerWithCollections
-        ).collections.reduce(
-          (acc: number, current: { amount: unknown }) =>
-            acc + Number(current.amount),
-          0
-        )
-      });
-      return { ...customer, status: status };
-    });
-    const customerDues = result
-      .filter((customer) => ["Overdue", "Late"].includes(customer.status))
-      .sort((a, b) => order[a.status] - order[b.status]);
+    const customerDues = getCustomerDues(customers);
     const today = getTimeZone();
     const limit = 10;
     const newCustomers = customers
