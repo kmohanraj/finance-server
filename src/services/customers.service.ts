@@ -90,6 +90,35 @@ export const update = async (
   }
 };
 
+export const findByValue = async (userId: number, id: number) => {
+  try {
+    const currentUser = await UserRepository.findByValue({ id: userId });
+    const query = {
+      where: {
+        id: id,
+        deleted_at: null,
+        org_id: Number(currentUser?.org_id)
+      },
+      include: {
+        collections: true
+      }
+    };
+    const customer = await CustomerRepository.findByValue(query);
+    if (customer) {
+      return {
+        status: STATUS_CODE.STATUS_200,
+        message: customer
+      };
+    }
+    return {
+      status: STATUS_CODE.STATUS_500,
+      message: MESSAGES.ERROR.CUSTOMER.ALL
+    };
+  } catch (err) {
+    logger.info(`{cause: ${err}}`);
+  }
+};
+
 export const getAll = async (userId: number) => {
   try {
     const currentUser = await UserRepository.findByValue({ id: userId });

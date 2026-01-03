@@ -18,6 +18,12 @@ export const update = async (req: express.Request, res: express.Response) => {
   return res.status(update.status).json({ info: update.message });
 };
 
+export const findByValue = async (req: express.Request, res: express.Response) => {
+  const { userId, customerId } = req.params;
+  const customer = await CustomerService.findByValue(Number(userId), Number(customerId))
+  return res.status(Number(customer?.status)).json({ info: customer?.message })
+}
+
 export const remove = async (req: express.Request, res: express.Response) => {
   const remove = await CustomerService.remove(Number(req.params.customerId));
   return res.status(remove?.status).json({ info: remove?.message });

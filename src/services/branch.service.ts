@@ -14,8 +14,8 @@ export const create = async (
     const currentUser = await UserRepository.findByValue({ id: currentUserId });
     const rolesFlags = getCurrentRoleFlags(Number(currentUser?.role_id));
     const isManager = rolesFlags.isManager;
-    const isEmployeeWithoutUser = rolesFlags.isEmployee && !currentUser;
-    if (isManager || isEmployeeWithoutUser) {
+    const isEmployeeNotcurrentUser = rolesFlags.isEmployee && !currentUser;
+    if (isManager || isEmployeeNotcurrentUser) {
       return {
         status: STATUS_CODE.STATUS_401,
         message: MESSAGES.ERROR.USER.NO_ACCESS

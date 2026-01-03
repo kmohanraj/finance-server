@@ -1,5 +1,12 @@
-import { Prisma, customers, collections } from "@prisma/client";
+import {
+  Prisma,
+  customers,
+  collections,
+  expenses,
+  branches
+} from "@prisma/client";
 import { PrismaDBClient } from "../app";
+import * as ExpenseRepository from "./expense.repository";
 import CONSTANTS from "../config/constants";
 import {
   getCustomerDueDetails,
@@ -25,6 +32,56 @@ const getCustomers = async (condition: Prisma.customersWhereInput) => {
     },
     orderBy: [{ created_at: "desc" }]
   });
+};
+
+const getExpenseData = async (condition: Prisma.expensesWhereInput) => {
+  return await PrismaDBClient.expenses.findMany({
+    where: condition,
+    include: {
+      branches: true
+    },
+    orderBy: [{ created_at: "desc" }]
+  });
+};
+
+const getInActiveCustomers = (customers: customers[]) => {
+  let active = 0;
+  let inActive = 0;
+  for (const customer of customers) {
+    if (customer.is_active) {
+      active++;
+    } else {
+      inActive++;
+    }
+  }
+  return { active, inActive };
+};
+
+const getTransformExpenses = (expenseData: any) => {
+  const expenses = new Map();
+  expenseData?.forEach((expense: any) => {
+    const branchId = expense.branch_id;
+    const branchName = expense?.branches?.name;
+    const amount = Number(expense.amount);
+    const expenseTypeId = expense.expense_type_id;
+    if (!expenses.has(branchId)) {
+      expenses.set(branchId, {
+        branchId: branchId,
+        name: branchName,
+        totalAmount: 0,
+        expenseTypes: {} as Record<number, number>
+      });
+    }
+    const data = expenses.get(branchId);
+    // if (!data.expenseTypes[expenseType]) {
+    //   data.expenseTypes[expenseType] = 0;
+    // }
+    data.expenseTypes[expenseTypeId] =
+      (data.expenseTypes[expenseTypeId] || 0) + amount;
+    data.totalAmount += amount;
+  });
+  const branchExpenses = Array.from(expenses.values());
+  return branchExpenses;
 };
 
 const getCustomerDues = (customers: CustomerWithCollections[]) => {
@@ -87,6 +144,7 @@ const getCollectionData = (
 };
 
 export const getAll = async (userId: number) => {
+  console.log("----user-id", { userId });
   const currentUser = await PrismaDBClient.users.findFirst({
     where: { id: userId }
   });
@@ -115,15 +173,36 @@ export const getAll = async (userId: number) => {
     });
     const today = getTimeZone();
     const customers = await getCustomers({
-      org_id: currentUserOrgId,
-      is_active: true
+      org_id: currentUserOrgId
     });
+    const expenseData = await getExpenseData({ org_id: currentUserOrgId });
+    const branchExpenses = getTransformExpenses(expenseData);
+    // const expenses = new Map();
+    // expenseData?.forEach((expense) => {
+    //   const branchId = expense.branch_id;
+    //   const branchName = expense?.branches?.name;
+    //   const amount = Number(expense.amount);
+    //   const expenseTypeId = expense.expense_type_id;
+    //   if (!expenses.has(branchId)) {
+    //     expenses.set(branchId, {
+    //       branchId: branchId,
+    //       name: branchName,
+    //       totalAmount: 0,
+    //       expenseTypes: {} as Record<number, number>
+    //     });
+    //   }
+    //   const data = expenses.get(branchId);
+    //   // if (!data.expenseTypes[expenseType]) {
+    //   //   data.expenseTypes[expenseType] = 0;
+    //   // }
+    //   data.expenseTypes[expenseTypeId] =
+    //     (data.expenseTypes[expenseTypeId] || 0) + amount;
+    //   data.totalAmount += amount;
+    // });
+    // const branchExpenses = Array.from(expenses.values());
+
     const branchTotals = new Map();
     customers.forEach((customer) => {
-      console.log("----customer.principal_amount", {
-        prin: customer.principal_amount,
-        branchId: customer.branch_id
-      });
       const branchId = customer.branch_id;
       const branchName = customer.branches.name;
       const principal =
@@ -145,7 +224,6 @@ export const getAll = async (userId: number) => {
       branchData.collection += collection;
     });
     const branchData = Array.from(branchTotals.values());
-    console.log("-----branchData", { branchData });
     const customerDues = getCustomerDues(customers);
     const limit = 10;
     const newCustomers = customers
@@ -161,18 +239,20 @@ export const getAll = async (userId: number) => {
     );
 
     const collection = getCollectionData(customers);
+    const totalCustomer = getInActiveCustomers(customers);
     return {
       totalBranch: branchData?.length,
       branchData,
       totalEmployee: employeeCount,
-      totalCustomer: customers.length,
+      totalCustomer,
       totalAmount: totalAmount,
       outstanding: totalAmount - collection.total,
       todayCollection: collection.today,
       lastWeekCollection: collection.lastWeek,
       totalCollection: collection.total,
       newCustomers: newCustomers,
-      customerDues: customerDues
+      customerDues: customerDues,
+      expenses: branchExpenses
     };
   };
 
@@ -202,17 +282,24 @@ export const getAll = async (userId: number) => {
         acc + Number(value.principal_amount) + Number(value.interest_amount),
       0
     );
+    const totalCustomer = getInActiveCustomers(customers);
+    const expenseData = await getExpenseData({
+      org_id: currentUserOrgId,
+      branch_id: Number(currentUser?.branch_id)
+    });
+    const branchExpenses = getTransformExpenses(expenseData);
+    console.log("----expenseData", { expenseData });
     return {
       totalEmployee: employeeCount,
-      totalCustomer: customers.length,
+      totalCustomer,
       totalAmount: totalAmount,
       outstanding: totalAmount - collection.total,
       todayCollection: collection.today,
       lastWeekCollection: collection.lastWeek,
       totalCollection: collection.total,
-      totalCustomers: customers.length,
       newCustomers: newCustomers,
-      customerDues: customerDues
+      customerDues: customerDues,
+      expenses: branchExpenses
     };
   };
 

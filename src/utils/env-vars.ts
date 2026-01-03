@@ -3,10 +3,10 @@
  * This file needs to be updated immediately after updating .env
  */
 
-import path from 'path';
-import dotenv from 'dotenv';
-import joi from 'joi';
-import logger from './logger';
+import path from "path";
+import dotenv from "dotenv";
+import joi from "joi";
+import logger from "./logger";
 
 declare const process: {
   cwd: () => string;
@@ -26,13 +26,13 @@ declare const process: {
   };
 };
 dotenv.config({
-  path: path.resolve(process.cwd(), '.env')
+  path: path.resolve(process.cwd(), ".env")
 });
 const envSchema = joi
   .object()
   .keys({
-    NODE_ENV: joi.string().valid('prod', 'test', 'dev', 'staging').required(),
-    PORT: joi.string().valid('5000').required(),
+    NODE_ENV: joi.string().valid("prod", "test", "dev", "staging").required(),
+    PORT: joi.string().valid("5001").required(),
     SALT_ROUNDS: joi.number().required(),
     REFRESH_TOKEN_EXPIRY: joi.string().required(),
     ACCESS_TOKEN_EXPIRY: joi.string().required(),
@@ -48,7 +48,7 @@ const envSchema = joi
 
 const { value: env, error } = envSchema
   .prefs({
-    errors: { label: 'key' }
+    errors: { label: "key" }
   })
   .validate(process.env);
 

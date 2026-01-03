@@ -38,6 +38,14 @@ export const update = async (
   }
 };
 
+export const findByValue = async (data: Prisma.customersFindManyArgs) => {
+  try {
+    return await PrismaDBClient.customers.findFirst(data)
+  } catch (err) {
+    logger.error(`{cause: ${err}}`)
+  }
+}
+
 export const remove = async (condition: Prisma.customersWhereUniqueInput) => {
   try {
     return await PrismaDBClient.customers.delete({ where: condition });

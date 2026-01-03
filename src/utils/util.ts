@@ -26,52 +26,52 @@ export const getTimeZone = () => {
   return moment().utcOffset("+05:30");
 };
 
-export const getCustomerDueStatus = ({
-  startDate,
-  endDate,
-  duesCount,
-  collectionType,
-  isActive,
-  collections
-}: SimpleStatusParams): string => {
-  const today = moment().startOf("day");
-  const start = moment(startDate).startOf("day");
-  const end = moment(endDate).startOf("day");
+// export const getCustomerDueStatus = ({
+//   startDate,
+//   endDate,
+//   duesCount,
+//   collectionType,
+//   isActive,
+//   collections
+// }: SimpleStatusParams): string => {
+//   const today = moment().startOf("day");
+//   const start = moment(startDate).startOf("day");
+//   const end = moment(endDate).startOf("day");
 
-  const paidDues = collections.length;
+//   const paidDues = collections.length;
 
-  if (today.isBefore(start)) {
-    return paidDues > 0 ? `Early` : "Waiting";
-  }
+//   if (today.isBefore(start)) {
+//     return paidDues > 0 ? `Early` : "Waiting";
+//   }
 
-  const elapsedDays = today.diff(start, "days");
-  let duesShouldHavePaid = 0;
+//   const elapsedDays = today.diff(start, "days");
+//   let duesShouldHavePaid = 0;
 
-  switch (collectionType) {
-    case 1:
-      duesShouldHavePaid = Math.min(elapsedDays + 1, duesCount);
-      break;
-    case 2:
-      duesShouldHavePaid = Math.min(Math.floor(elapsedDays / 7) + 1, duesCount);
-      break;
-    case 3:
-      duesShouldHavePaid = Math.min(
-        Math.floor(today.diff(start, "months")) + 1,
-        duesCount
-      );
-      break;
-  }
+//   switch (collectionType) {
+//     case 1:
+//       duesShouldHavePaid = Math.min(elapsedDays + 1, duesCount);
+//       break;
+//     case 2:
+//       duesShouldHavePaid = Math.min(Math.floor(elapsedDays / 7) + 1, duesCount);
+//       break;
+//     case 3:
+//       duesShouldHavePaid = Math.min(
+//         Math.floor(today.diff(start, "months")) + 1,
+//         duesCount
+//       );
+//       break;
+//   }
 
-  const overdueDues = duesShouldHavePaid - paidDues;
+//   const overdueDues = duesShouldHavePaid - paidDues;
 
-  // if (overdueDues <= 0) return `Up to Date (${paidDues}/${duesCount})`;
-  // if (today.isAfter(end)) return `Overdue (${paidDues}/${duesCount})`;
-  // return `Late (${paidDues}/${duesCount})`;
-  if (overdueDues <= 0) return `On Time`;
-  if (today.isAfter(end)) return `Overdue`;
-  if (!isActive) return "Closed";
-  return `Late`;
-};
+//   // if (overdueDues <= 0) return `Up to Date (${paidDues}/${duesCount})`;
+//   // if (today.isAfter(end)) return `Overdue (${paidDues}/${duesCount})`;
+//   // return `Late (${paidDues}/${duesCount})`;
+//   if (overdueDues <= 0) return `On Time`;
+//   if (today.isAfter(end)) return `Overdue`;
+//   if (!isActive) return "Closed";
+//   return `Late`;
+// };
 
 // type CollectionType = "daily" | "weekly" | "monthly";
 
@@ -133,7 +133,7 @@ export const getCustomerDueDetails = ({
   const overdueDues = duesShouldHavePaid - paidDues;
 
   // If end date is passed
-  if (today.isAfter(end)) {
+  if (today.isAfter(end) && isActive) {
     // return {
     //   status: overdueDues > 0 ? "Overdue" : "Good",
     //   paidDues,

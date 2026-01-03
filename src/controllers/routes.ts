@@ -1,10 +1,12 @@
 import express from "express";
 import UserController from "./api/v1/users.controller";
-import * as OrganizationController from "../controllers/api/v1/organization.controller";
 import * as BranchController from "../controllers/api/v1/branch.controller";
-import * as CustomerController from "../controllers/api/v1/customers.controller";
 import * as CollectionController from "../controllers/api/v1/collections.controller";
+import * as CustomerController from "../controllers/api/v1/customers.controller";
 import * as DashboardController from "./api/v1/dashboard.controller";
+import * as ExpenseController from "./api/v1/expense.controller";
+import * as OrganizationController from "../controllers/api/v1/organization.controller";
+
 import authorization from "../middleware/Authorization/authorization";
 import verifyToken from "../middleware/Authorization/verifyToken";
 import { UserValidator } from "../validator";
@@ -74,6 +76,7 @@ router.put(
   verifyAuth,
   CustomerController.update
 );
+router.get("/:userId/customers/:customerId", verifyAuth, CustomerController.findByValue)
 router.get("/:userId/customers", verifyAuth, CustomerController.getAll);
 router.delete(
   "/:userId/customers/:customerId",
@@ -96,4 +99,10 @@ router.get(
 
 // Dashboard
 router.get("/:userId/dashboard", DashboardController.getAll);
+
+// Expenses
+router.post("/:userId/expenses", verifyAuth, ExpenseController.create);
+router.put("/:userId/expenses/:expenseId", verifyAuth, ExpenseController.update);
+router.get("/:userId/expenses", verifyAuth, ExpenseController.getAll);
+
 export default router;

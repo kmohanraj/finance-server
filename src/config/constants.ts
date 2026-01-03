@@ -52,6 +52,11 @@ export default {
         UPDATE: "Branch updated successfully",
         DELETE: "Branch deleted successfully"
       },
+      EXPENSE: {
+        CREATE: "Expense added successfully",
+        UPDATE: "Expense updated successfully",
+        DELETE: "Expense deleted successfully"
+      },
       ORGANIZATION: {
         CREATE: "Organization added successfully",
         UPDATE: "Organization updated successfully",
@@ -114,6 +119,13 @@ export default {
         ALL: "Unable to retrieve the branch",
         DELETE: "Unable to delete branch",
         FIND_BY_ID: "Unable to find the branches"
+      },
+       EXPENSE: {
+        CREATE: "Unable to create expense",
+        UPDATE: "Unable to update expense",
+        ALL: "Unable to retrieve the expense",
+        DELETE: "Unable to delete expense",
+        FIND_BY_ID: "Unable to find the expenses"
       }
     }
   },

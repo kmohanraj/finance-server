@@ -1,5 +1,6 @@
 import CONSTANTS from "../config/constants";
 import * as DashboardRepo from "../repository/dashboard.repository";
+
 export const getAll = async (userId: number) => {
   const result = await DashboardRepo.getAll(userId);
   if (result) {
