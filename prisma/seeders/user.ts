@@ -13,7 +13,7 @@ const data: Prisma.usersUncheckedCreateInput[] = [
     created_by: "SYSTEM",
     updated_by: "SYSTEM",
     role_id: 1,
-    isFirstLogin: false,
+    isFirstLogin: true,
     org_id: null
   }
   // {

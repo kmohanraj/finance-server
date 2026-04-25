@@ -68,17 +68,7 @@ export const registerValidator = async (
         res
       );
     } else {
-      // const user = await UserRepository.findOne({
-      //   id: Number(req.params.userId),
-      //   email: req.body.email.toLocaleLowerCase()
-      // });
-      // console.log("---user-->>>", { user });
-      // if (!user) {
       return next();
-      // } else {
-      //   return res.status(CONSTANTS.STATUS_CODE.STATUS_400).json(error.details);
-      //   return res.sendStatus(CONSTANTS.STATUS_CODE.STATUS_409);
-      // }
     }
   }
 };

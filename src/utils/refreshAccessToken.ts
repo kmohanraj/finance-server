@@ -1,9 +1,8 @@
-import jwt from 'jsonwebtoken';
-
-import logger from './logger';
-import CONSTANTS from '../config/constants';
-import * as TokenKeyRepository from '../repository/tokenKey.repository';
-import { users } from '@prisma/client';
+import jwt from "jsonwebtoken";
+import logger from "./logger";
+import CONSTANTS from "../config/constants";
+import * as TokenKeyRepository from "../repository/tokenKey.repository";
+import { users } from "@prisma/client";
 
 export default async (userData: users) => {
   try {

@@ -49,3 +49,11 @@ export const getAll = async (data: Prisma.expensesFindManyArgs) => {
     logger.info(`{error: ${err}}`);
   }
 };
+
+export const remove = async (condition: Prisma.expensesWhereUniqueInput) => {
+  try {
+    return await PrismaDBClient.expenses.delete({ where: condition });
+  } catch (err) {
+    logger.error(`{cause: ${err}}`);
+  }
+};

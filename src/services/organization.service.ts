@@ -1,10 +1,10 @@
-import { IStatus } from "../types/type";
-import { Prisma } from "@prisma/client";
+import { OrganizationStatus, Prisma } from "@prisma/client";
 import CONSTANTS from "../config/constants";
+import { AuthRequest, IStatus } from "../types/type";
 import * as UserRepository from "../repository/users.repository";
 import * as OrganizationRepository from "../repository/organization.repository";
 
-const { STATUS_CODE, MESSAGES, ROLE_ID } = CONSTANTS;
+const { STATUS_CODE, MESSAGES } = CONSTANTS;
 
 const checkIsExisting = async (data: {
   id?: number;
@@ -25,18 +25,11 @@ const checkIsExisting = async (data: {
     ]
   });
 };
-// class OrganizationService {
+
 export const create = async (
   data: Prisma.organizationsCreateInput,
-  userId: number
+  currentUser: AuthRequest["user"]
 ): Promise<IStatus> => {
-  // const isExisting = await OrganizationRepository.findByValue({
-  //   OR: [
-  //     { name: { equals: data.name } },
-  //     { phone: data.phone },
-  //     { email: data.email }
-  //   ]
-  // });
   const isExisting = await checkIsExisting(data);
   if (isExisting) {
     return {
@@ -44,7 +37,6 @@ export const create = async (
       message: MESSAGES.ERROR.ORGANIZATION.EXISTS
     };
   }
-  const currentUser = await UserRepository.findByValue({ id: userId });
   if (currentUser) {
     const payload = {
       ...data,
@@ -69,7 +61,7 @@ export const create = async (
 export const update = async (
   data: Prisma.organizationsUncheckedUpdateInput,
   id: number,
-  userId: number
+  currentUser: AuthRequest["user"]
 ): Promise<IStatus> => {
   const isExisting = await checkIsExisting({
     id,
@@ -83,7 +75,6 @@ export const update = async (
       message: MESSAGES.ERROR.ORGANIZATION.EXISTS
     };
   }
-  const currentUser = await UserRepository.findByValue({ id: userId });
   const payload = {
     ...data,
     updated_by: currentUser?.email as string
@@ -101,15 +92,13 @@ export const update = async (
   };
 };
 
-export const remove = async (id: number, userId: number): Promise<IStatus> => {
-  console.log("----params", { id, userId });
-  const currentUser = await UserRepository.findByValue({ id: userId });
+export const remove = async (
+  id: number,
+  currentUser: AuthRequest["user"]
+): Promise<IStatus> => {
   if (currentUser) {
     // It is soft delete
-    const response = await OrganizationRepository.softDelete(
-      { id }
-      // currentUser?.email
-    );
+    const response = await OrganizationRepository.softDelete({ id });
     if (response) {
       return {
         status: STATUS_CODE.STATUS_200,
@@ -146,7 +135,7 @@ export const hardRemove = async (
 
 export const orgStatus = async (
   id: number,
-  status: boolean,
+  status: OrganizationStatus,
   userId: number
 ): Promise<IStatus> => {
   const currentUser = await UserRepository.findByValue({ id: userId });
@@ -169,10 +158,7 @@ export const orgStatus = async (
   };
 };
 
-export const getAll = async (userId: number) => {
-  const currentUser = await UserRepository.findByValue({ id: userId });
-
-  let response;
+export const getAll = async () => {
   const selectQuery = {
     id: true,
     name: true,
@@ -181,69 +167,16 @@ export const getAll = async (userId: number) => {
     phone: true,
     address: true,
     customer_limit: true,
-    // group_limit: true,
-    is_active: true,
+    status: true,
     created_by: true,
     updated_by: true
   };
-  switch (currentUser?.role_id) {
-    case ROLE_ID.ADMIN_ID:
-      response = await OrganizationRepository.findMany({
-        orderBy: [
-          {
-            updated_at: "desc"
-          }
-        ],
-        where: {
-          is_active: true,
-          deleted_at: null,
-          id: Number(currentUser?.org_id)
-        },
-        select: selectQuery
-      });
-      break;
-
-    case ROLE_ID.MANAGER_ID:
-      response = await OrganizationRepository.findMany({
-        orderBy: [
-          {
-            updated_at: "desc"
-          }
-        ],
-        where: {
-          deleted_at: null,
-          is_active: true,
-          id: Number(currentUser?.org_id)
-        },
-        select: selectQuery
-      });
-      break;
-
-    case ROLE_ID.EMPLOYEE_ID:
-      response = await OrganizationRepository.findMany({
-        orderBy: [
-          {
-            updated_at: "desc"
-          }
-        ],
-        where: {
-          deleted_at: null,
-          is_active: true,
-          id: Number(currentUser?.org_id)
-        },
-        select: selectQuery
-      });
-      break;
-
-    default:
-      response = await OrganizationRepository.findMany({
-        where: {
-          deleted_at: null
-        },
-        select: selectQuery
-      });
-      break;
-  }
+  const response = await OrganizationRepository.findMany({
+    where: {
+      deleted_at: null
+    },
+    select: selectQuery
+  });
 
   if (response) {
     return {

@@ -1,4 +1,4 @@
-import { Duplex } from 'stream';
+import { Duplex } from "stream";
 
 export default (buffer: ArrayBuffer) => {
   const stream = new Duplex();

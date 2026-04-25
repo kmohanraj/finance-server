@@ -16,7 +16,8 @@ declare const process: {
     SALT_ROUNDS: string;
     REFRESH_TOKEN_EXPIRY: string;
     ACCESS_TOKEN_EXPIRY: string;
-    BYTE_LENGTH: number;
+    JWT_SECRET: string;
+    SECRET_BYTE_LENGTH: number;
     CORS_ORIGIN: string;
     THUMBNAIL_BUCKET_ACCESS_KEY: string;
     THUMBNAIL_BUCKET_SECRET_ACCESS_KEY: string;
@@ -36,7 +37,8 @@ const envSchema = joi
     SALT_ROUNDS: joi.number().required(),
     REFRESH_TOKEN_EXPIRY: joi.string().required(),
     ACCESS_TOKEN_EXPIRY: joi.string().required(),
-    BYTE_LENGTH: joi.number().required(),
+    JWT_SECRET: joi.string().required(),
+    SECRET_BYTE_LENGTH: joi.number().required(),
     CORS_ORIGIN: joi.string().required(),
     THUMBNAIL_BUCKET_ACCESS_KEY: joi.string().required(),
     THUMBNAIL_BUCKET_SECRET_ACCESS_KEY: joi.string().required(),
@@ -64,7 +66,8 @@ const {
   SALT_ROUNDS,
   REFRESH_TOKEN_EXPIRY,
   ACCESS_TOKEN_EXPIRY,
-  BYTE_LENGTH,
+  JWT_SECRET,
+  SECRET_BYTE_LENGTH,
   CORS_ORIGIN,
   THUMBNAIL_BUCKET_ACCESS_KEY,
   THUMBNAIL_BUCKET_SECRET_ACCESS_KEY,
@@ -78,8 +81,9 @@ export default {
   saltRounds: SALT_ROUNDS,
   token: {
     accessTokenExpiry: ACCESS_TOKEN_EXPIRY,
+    jwtSecret: JWT_SECRET,
     refreshTokenExpiry: REFRESH_TOKEN_EXPIRY,
-    byteLength: BYTE_LENGTH
+    secretByteLength: Number(SECRET_BYTE_LENGTH)
   },
   cors: {
     origin: CORS_ORIGIN

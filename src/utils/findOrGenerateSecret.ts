@@ -1,8 +1,8 @@
-import crypto from 'crypto';
-import logger from './logger';
-import envVars from './env-vars';
-import * as TokenKeyRepository from '../repository/tokenKey.repository';
-import CONSTANTS from '../config/constants';
+import crypto from "crypto";
+import logger from "./logger";
+import envVars from "./env-vars";
+import * as TokenKeyRepository from "../repository/tokenKey.repository";
+import CONSTANTS from "../config/constants";
 
 export default async (): Promise<string | null> => {
   try {
@@ -12,8 +12,8 @@ export default async (): Promise<string | null> => {
     } else {
       const data = await TokenKeyRepository.create({
         token: crypto
-          .randomBytes(Number(envVars.token.byteLength))
-          .toString('hex')
+          .randomBytes(Number(envVars.token.secretByteLength))
+          .toString("hex")
       });
       return data?.token as string;
     }

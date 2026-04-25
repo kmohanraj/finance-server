@@ -1,21 +1,20 @@
 import { Prisma } from "@prisma/client";
 import logger from "../utils/logger";
 import * as BranchRepository from "../repository/branch.repository";
-import * as UserRepository from "../repository/users.repository";
 import CONSTANTS from "../config/constants";
 import { getCurrentRoleFlags } from "../utils/util";
 const { MESSAGES, STATUS_CODE } = CONSTANTS;
+import { AuthRequest } from "../types/type";
 
 export const create = async (
   data: Prisma.branchesCreateInput,
-  currentUserId: number
+  currentUser: AuthRequest["user"]
 ) => {
   try {
-    const currentUser = await UserRepository.findByValue({ id: currentUserId });
     const rolesFlags = getCurrentRoleFlags(Number(currentUser?.role_id));
     const isManager = rolesFlags.isManager;
-    const isEmployeeNotcurrentUser = rolesFlags.isEmployee && !currentUser;
-    if (isManager || isEmployeeNotcurrentUser) {
+    const isEmployeeNotCurrentUser = rolesFlags.isEmployee && !currentUser;
+    if (isManager || isEmployeeNotCurrentUser) {
       return {
         status: STATUS_CODE.STATUS_401,
         message: MESSAGES.ERROR.USER.NO_ACCESS
@@ -49,9 +48,8 @@ export const create = async (
 export const update = async (
   data: Prisma.branchesUpdateInput,
   id: number,
-  userId: number
+  currentUser: AuthRequest["user"]
 ) => {
-  const currentUser = await UserRepository.findByValue({ id: userId });
   const payload = {
     ...data,
     updated_by: currentUser?.email
@@ -70,7 +68,7 @@ export const update = async (
   }
 };
 
-export const remove = async (userId: number, branchId: number) => {
+export const remove = async (branchId: number) => {
   try {
     const customer = await BranchRepository.remove({ id: branchId });
     if (customer) {
@@ -92,19 +90,17 @@ export const remove = async (userId: number, branchId: number) => {
   }
 };
 
-export const getAll = async (userId: number) => {
+// eslint-disable-next-line no-unused-vars
+export const getAll = async (user: AuthRequest["user"]) => {
   try {
-    const currentUser = await UserRepository.findByValue({ id: userId });
-    console.log("----currentUser", { currentUser });
-    const rolesFlags = getCurrentRoleFlags(Number(currentUser?.role_id));
-    if (rolesFlags.isAdmin && currentUser) {
+    const rolesFlags = getCurrentRoleFlags(Number(user?.role_id));
+    if (rolesFlags.isAdmin && user?.user_id) {
       const branch = await BranchRepository.getAll({
         orderBy: [{ updated_at: "desc" }],
         where: {
-          org_id: Number(currentUser?.org_id)
+          org_id: Number(user?.org_id)
         }
       });
-      console.log("----branch--0", { branch });
       if (branch) {
         return {
           status: CONSTANTS.STATUS_CODE.STATUS_200,
@@ -117,11 +113,10 @@ export const getAll = async (userId: number) => {
       const branch = await BranchRepository.getAll({
         orderBy: [{ updated_at: "desc" }],
         where: {
-          id: Number(currentUser?.branch_id),
-          org_id: Number(currentUser?.org_id)
+          id: Number(user?.branch_id),
+          org_id: Number(user?.org_id)
         }
       });
-      console.log("----branch--1", { branch });
       if (branch) {
         return {
           status: CONSTANTS.STATUS_CODE.STATUS_200,
@@ -133,11 +128,10 @@ export const getAll = async (userId: number) => {
       const branch = await BranchRepository.getAll({
         orderBy: [{ updated_at: "desc" }],
         where: {
-          id: Number(currentUser?.branch_id),
-          org_id: Number(currentUser?.org_id)
+          id: Number(user?.branch_id),
+          org_id: Number(user?.org_id)
         }
       });
-      console.log("----branch--1", { branch });
       if (branch) {
         return {
           status: CONSTANTS.STATUS_CODE.STATUS_200,

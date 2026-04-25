@@ -1,7 +1,6 @@
-import cors, { CorsOptions } from 'cors';
-import express from 'express';
-
-import Endpoints from './env-vars';
+import cors, { CorsOptions } from "cors";
+import express from "express";
+import Endpoints from "./env-vars";
 
 export default (
   req: express.Request,
@@ -9,12 +8,12 @@ export default (
   callback: (err: Error | null, options?: cors.CorsOptions) => void
 ) => {
   const corsOptions: CorsOptions =
-    req.header('Origin') === Endpoints.cors.origin
+    req.header("Origin") === Endpoints.cors.origin
       ? { origin: true }
       : { origin: false };
 
   corsOptions.credentials = true;
-  corsOptions.exposedHeaders = 'authorization';
+  corsOptions.exposedHeaders = "authorization";
 
   callback(null, corsOptions);
 };

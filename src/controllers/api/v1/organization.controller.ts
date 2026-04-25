@@ -1,34 +1,29 @@
 import express from "express";
 import * as OrganizationService from "../../../services/organization.service";
+import { AuthRequest } from "../../../types/type";
 
-export const create = async (req: express.Request, res: express.Response) => {
-  const data = req.body;
-  delete data.allowedRole;
-  const OrgData = await OrganizationService.create(
-    data,
-    Number(req.params.userId)
-  );
+export const create = async (req: AuthRequest, res: express.Response) => {
+  const { data } = req.body;
+  const currentUser = req.user;
+  const OrgData = await OrganizationService.create(data, currentUser);
   return res.status(OrgData.status).json({ info: OrgData.message });
 };
 
-export const update = async (req: express.Request, res: express.Response) => {
+export const update = async (req: AuthRequest, res: express.Response) => {
   const { data } = req.body;
-  delete data.allowedRole;
-  delete data.created_by;
+  const currentUser = req.user;
   const updateOrg = await OrganizationService.update(
     data,
     Number(req.params.orgId),
-    Number(req.params.userId)
+    currentUser
   );
   return res.status(updateOrg.status).json({ info: updateOrg.message });
 };
 
-export const remove = async (req: express.Request, res: express.Response) => {
-  const { orgId, userId } = req.params;
-  const remove = await OrganizationService.remove(
-    Number(orgId),
-    Number(userId)
-  );
+export const remove = async (req: AuthRequest, res: express.Response) => {
+  const { orgId } = req.params;
+  const currentUser = req.user;
+  const remove = await OrganizationService.remove(Number(orgId), currentUser);
   return res.status(remove.status).json({ info: remove.message });
 };
 
@@ -55,7 +50,6 @@ export const status = async (req: express.Request, res: express.Response) => {
 };
 
 export const getAll = async (req: express.Request, res: express.Response) => {
-  const { userId: currentUserId } = req.params;
-  const getAllOrg = await OrganizationService.getAll(Number(currentUserId));
+  const getAllOrg = await OrganizationService.getAll();
   return res.status(getAllOrg.status).json({ info: getAllOrg.message });
 };

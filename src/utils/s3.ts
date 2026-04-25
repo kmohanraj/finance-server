@@ -1,7 +1,7 @@
-import AWS from 'aws-sdk';
-import Endpoints from './env-vars';
-import logger from './logger';
-import CONSTANTS from '../config/constants';
+import AWS from "aws-sdk";
+import Endpoints from "./env-vars";
+import logger from "./logger";
+import CONSTANTS from "../config/constants";
 
 class S3 {
   #s3Instance;
