@@ -10,6 +10,7 @@ export const create = async (
   select?: Prisma.customersSelect
 ) => {
   try {
+    console.log("data in repo", { data });
     return await PrismaDBClient.customers.create({ data, select });
   } catch (err) {
     logger.info(
@@ -35,6 +36,14 @@ export const update = async (
         data
       )}}`
     );
+  }
+};
+
+export const findByValue = async (data: Prisma.customersFindManyArgs) => {
+  try {
+    return await PrismaDBClient.customers.findFirst(data);
+  } catch (err) {
+    logger.error(`{cause: ${err}}`);
   }
 };
 

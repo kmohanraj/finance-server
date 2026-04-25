@@ -51,3 +51,17 @@ export const getAllByCustomer = async (
     );
   }
 };
+
+export const deleteCollection = async (
+  condition: Prisma.collectionsWhereUniqueInput
+) => {
+  try {
+    return await PrismaDBClient.collections.delete({ where: condition });
+  } catch (err) {
+    logger.info(
+      `${ERROR.COLLECTION.DELETE}, {cause: ${err}, condition: ${JSON.stringify(
+        condition
+      )}}`
+    );
+  }
+};

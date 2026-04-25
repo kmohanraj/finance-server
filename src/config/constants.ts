@@ -18,6 +18,24 @@ export default {
     EMPLOYEE: "Employee",
     EMPLOYEE_ID: 4
   },
+  ROLES: {
+    SUPER_ADMIN: {
+      id: 1,
+      name: "SuperAdmin"
+    },
+    ADMIN: {
+      id: 2,
+      name: "Admin"
+    },
+    MANAGER: {
+      id: 3,
+      name: "Manager"
+    },
+    EMPLOYEE: {
+      id: 4,
+      name: "Employee"
+    }
+  },
   STATUS_CODE: {
     STATUS_200: 200,
     STATUS_204: 204,
@@ -30,27 +48,40 @@ export default {
   },
   AUTHORIZATION_RESPONSES: {
     USER_NOT_FOUND: "User Not Found",
-    TOKEN_NOT_FOUND: "Authorization failed. No access token."
+    TOKEN_NOT_FOUND: "Authorization failed. No access token.",
+    INVALID_TOKEN: "Authorization failed. No access token."
   },
   MESSAGES: {
     SUCCESS: {
       USER: {
         USER_CREATE: "User added successfully",
         USER_UPDATE: "User record Updated",
-        USER_DELETE: "User record removed"
+        USER_DELETE: "User record removed",
+        CHANGE_PASSWORD: "New password is updated successfully"
       },
       CUSTOMER: {
         CREATE: "Customer added successfully",
         UPDATE: "Customer updated successfully"
       },
+      LOAN: {
+        CREATE: "Loan added successfully",
+        UPDATE: "Loan updated successfully",
+        CLOSE: "Loan closed successfully"
+      },
       COLLECTION: {
         CREATE: "Collection added successfully",
-        UPDATE: "Collection updated successfully"
+        UPDATE: "Collection updated successfully",
+        DELETE: "Collection deleted successfully"
       },
       BRANCH: {
         CREATE: "Branch added successfully",
         UPDATE: "Branch updated successfully",
         DELETE: "Branch deleted successfully"
+      },
+      EXPENSE: {
+        CREATE: "Expense added successfully",
+        UPDATE: "Expense updated successfully",
+        DELETE: "Expense deleted successfully"
       },
       ORGANIZATION: {
         CREATE: "Organization added successfully",
@@ -80,6 +111,10 @@ export default {
         STATUS: "Unable to update the status",
         EXISTS: "Organization already exists"
       },
+      GROUP: {
+        CREATE: "Unable to create the group",
+        GET_ALL: "Unable to get the groups"
+      },
       USER: {
         EXISTS: "User already exists",
         USER_UPDATE: "Unable to update user record",
@@ -103,10 +138,18 @@ export default {
         UPDATE: "Unable to update customer",
         ALL: "Unable to retrieve the customer"
       },
+      LOAN: {
+        CREATE: "Unable to create loan",
+        UPDATE: "Unable to update loan",
+        CLOSE: "Unable to close loan",
+        NOT_FOUND: "Loan record not found",
+        ALL: "Unable to retrieve the loan"
+      },
       COLLECTION: {
         CREATE: "Unable to create collection",
         UPDATE: "Unable to update collection",
-        ALL: "Unable to retrieve the collection"
+        ALL: "Unable to retrieve the collection",
+        DELETE: "Unable to delete collection"
       },
       BRANCH: {
         CREATE: "Unable to create branch",
@@ -114,6 +157,13 @@ export default {
         ALL: "Unable to retrieve the branch",
         DELETE: "Unable to delete branch",
         FIND_BY_ID: "Unable to find the branches"
+      },
+      EXPENSE: {
+        CREATE: "Unable to create expense",
+        UPDATE: "Unable to update expense",
+        ALL: "Unable to retrieve the expense",
+        DELETE: "Unable to delete expense",
+        FIND_BY_ID: "Unable to find the expenses"
       }
     }
   },

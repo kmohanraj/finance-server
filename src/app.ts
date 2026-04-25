@@ -14,8 +14,6 @@ import api from "./controllers/routes";
 
 const app = express();
 
-// prisma config------
-
 const prisma = new PrismaClient({
   log: process.env.NODE_ENV === "dev" ? ["query", "info", "error"] : undefined
 });

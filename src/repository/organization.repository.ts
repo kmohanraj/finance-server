@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { OrganizationStatus, Prisma } from "@prisma/client";
 import { PrismaDBClient } from "../app";
 import CONSTANTS from "../config/constants";
 import logger from "../utils/logger";
@@ -46,14 +46,12 @@ export const findByUnique = async (
 
 export const softDelete = async (
   condition: Prisma.organizationsWhereUniqueInput
-  // userEmail: string
 ) =>
   handleDbOperation(
     () =>
       PrismaDBClient.organizations.update({
         where: condition,
-        // data: { deleted_at: new Date(), deleted_by: userEmail }
-        data: { is_active: false }
+        data: { status: OrganizationStatus.INACTIVE }
       }),
     ORGANIZATION.DELETE
   );
@@ -64,8 +62,8 @@ export const remove = async (condition: Prisma.organizationsWhereUniqueInput) =>
       PrismaDBClient.$transaction([
         PrismaDBClient.collections.deleteMany({
           where: {
-            customers: {
-              org_id: condition.id
+            loans: {
+              customer_id: condition.id
             }
           }
         }),
@@ -98,14 +96,14 @@ export const remove = async (condition: Prisma.organizationsWhereUniqueInput) =>
 
 export const changeStatus = async (
   condition: Prisma.organizationsWhereUniqueInput,
-  status: boolean,
+  status: OrganizationStatus,
   userEmail: string
 ) =>
   handleDbOperation(
     () =>
       PrismaDBClient.organizations.update({
         where: condition,
-        data: { is_active: status, updated_by: userEmail }
+        data: { status: status, updated_by: userEmail }
       }),
     ORGANIZATION.STATUS
   );

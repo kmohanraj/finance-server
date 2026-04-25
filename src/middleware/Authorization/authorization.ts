@@ -1,66 +1,21 @@
 import express from "express";
 import CONSTANTS from "../../config/constants";
-import * as RoleRepo from "../../repository/roles.repository";
+import { AuthRequest } from "../../types/type";
 
 class Authorization {
-  isTokenFound(
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ): express.Response | unknown {
-    if (!req.headers["authorization"])
-      return res
-        .status(CONSTANTS.STATUS_CODE.STATUS_401)
-        .json({ info: CONSTANTS.AUTHORIZATION_RESPONSES.TOKEN_NOT_FOUND });
-    else return next();
-  }
-
-  async superAdmin(
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ) {
-    const getRoles = await RoleRepo.getRoleName({
-      name: CONSTANTS.ROLE_ID.SUPER_ADMIN
-    });
-    req.body.allowedRole = [getRoles?.id];
-    return next();
-  }
-
-  async Admin(
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ) {
-    const getRoles = await RoleRepo.getRoleName({
-      name: CONSTANTS.ROLE_ID.ADMIN
-    });
-    req.body.allowedRole = [getRoles?.id];
-    return next();
-  }
-
-  async Manager(
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ) {
-    const getRoles = await RoleRepo.getRoleName({
-      name: CONSTANTS.ROLE_ID.MANAGER
-    });
-    req.body.allowedRole = [getRoles?.id];
-    return next();
-  }
-
-  async Employee(
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ) {
-    const getRoles = await RoleRepo.getRoleName({
-      name: CONSTANTS.ROLE_ID.EMPLOYEE
-    });
-    req.body.allowedRole = [getRoles?.id];
-    return next();
+  hasRole(...allowedRoles: number[]) {
+    return (
+      req: AuthRequest,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (!req.user) return res.sendStatus(CONSTANTS.STATUS_CODE.STATUS_401);
+      if (!allowedRoles.includes(req.user.role_id)) {
+        return res.sendStatus(CONSTANTS.STATUS_CODE.STATUS_403);
+      }
+      return next();
+    };
   }
 }
+
 export default new Authorization();
