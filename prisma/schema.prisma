@@ -16,76 +16,229 @@ model roles {
   users users[]
 }
 
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+  EXPIRED
+}
+
+enum LoanStatus {
+  ACTIVE
+  CLOSED
+  DEFAULTED
+}
+
+enum ExpenseStatus {
+  APPROVED
+  PENDING
+  REJECTED
+}
+
+enum MemberStatus {
+  ACTIVE
+  CLOSED
+  DEFAULTED
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  BANK
+}
+
+enum CustomerType {
+  LOAN
+  CHITS
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum ActivityAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+}
+
 model branches {
-  id         Int         @id @default(autoincrement())
-  name       String      @db.VarChar(120)
-  customers  customers[]
-  created_at DateTime    @default(now())
-  updated_at DateTime    @updatedAt
-  created_by String?     @db.VarChar(120)
-  updated_by String?     @db.VarChar(120)
+  id            Int            @id @default(autoincrement())
+  branch_code   String?        @db.VarChar(120)
+  name          String         @db.VarChar(120)
+  org_id        Int
+  customers     customers[]
+  users         users[]
+  expenses      expenses[]
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @updatedAt
+  created_by    String?        @db.VarChar(120)
+  updated_by    String?        @db.VarChar(120)
+  organizations organizations? @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  groups        groups[]
 }
 
 model users {
-  id           Int       @id @default(autoincrement())
-  name         String    @db.VarChar(120)
-  email        String    @db.VarChar(120)
-  password     String    @db.VarChar(200)
-  phone        String    @db.VarChar(10)
-  access_token String?   @db.VarChar(500)
-  isFirstLogin Boolean   @default(true) @db.TinyInt()
-  is_active    Boolean   @default(true) @db.TinyInt()
-  role_id      Int
-  branch_id    Int?
-  created_at   DateTime  @default(now())
-  updated_at   DateTime  @updatedAt
-  created_by   String?   @db.VarChar(120)
-  updated_by   String?   @db.VarChar(120)
-  deleted_at   DateTime?
-  deleted_by   String?   @db.VarChar(120)
-  roles        roles     @relation(fields: [role_id], references: [id])
+  id            Int            @id @default(autoincrement())
+  name          String         @db.VarChar(120)
+  email         String         @db.VarChar(120)
+  password      String         @db.VarChar(200)
+  phone         String?        @db.VarChar(10)
+  access_token  String?        @db.VarChar(500)
+  isFirstLogin  Boolean        @default(true) @db.TinyInt()
+  is_active     Boolean        @default(true) @db.TinyInt()
+  role_id       Int
+  branch_id     Int?
+  org_id        Int?
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @updatedAt
+  created_by    String?        @db.VarChar(120)
+  updated_by    String?        @db.VarChar(120)
+  deleted_at    DateTime?
+  deleted_by    String?        @db.VarChar(120)
+  roles         roles          @relation(fields: [role_id], references: [id])
+  organizations organizations? @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  branches      branches?      @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+
+  expenses expenses[]
+}
+
+model organizations {
+  id                   Int                 @id @default(autoincrement())
+  name                 String              @db.VarChar(120)
+  org_code             String?             @db.VarChar(120)
+  email                String              @unique @db.VarChar(120)
+  logo                 String?             @db.VarChar(120)
+  phone                String              @unique @db.VarChar(10)
+  address              String              @db.VarChar(250)
+  subscription_plan_id Int?
+  plan_start           DateTime?
+  plan_end             DateTime?
+  status               OrganizationStatus  @default(ACTIVE)
+  created_at           DateTime            @default(now())
+  updated_at           DateTime            @updatedAt
+  created_by           String?             @db.VarChar(120)
+  updated_by           String?             @db.VarChar(120)
+  deleted_at           DateTime?
+  deleted_by           String?             @db.VarChar(120)
+  users                users[]
+  branches             branches[]
+  customers            customers[]
+  expenses             expenses[]
+  groups               groups[]
+  groupSequences       sequences[]
+  subscription_plans   subscription_plans? @relation(fields: [subscription_plan_id], references: [id])
+}
+
+model subscription_plans {
+  id             Int      @id @default(autoincrement())
+  name           String   @db.VarChar(120)
+  price          Decimal  @db.Decimal(10, 2)
+  duration_days  Int?
+  customer_limit Int?
+  group_limit    Int?
+  description    String?  @db.VarChar(250)
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  organizations organizations[]
 }
 
 model customers {
-  id               Int           @id @default(autoincrement())
+  id               Int             @id @default(autoincrement())
+  customer_code    String?         @db.VarChar(120)
+  name             String          @db.VarChar(120)
+  mobile           String          @db.VarChar(10)
+  address          String          @db.VarChar(200)
+  reference_name   String?         @db.VarChar(120)
+  reference_mobile String?         @db.VarChar(10)
+  status           Boolean         @default(true)
   branch_id        Int
-  customer_code    String
-  name             String        @db.VarChar(120)
-  mobile           String        @db.VarChar(10)
-  principal_amount Decimal       @db.Decimal(10, 2)
-  payable_amount   Decimal       @db.Decimal(10, 2)
-  address          String        @db.VarChar(200)
-  interest_rate    String        @db.VarChar(10)
-  days_of_interest Int
-  isActive         Boolean?
-  borrowing_date   DateTime      @default(now())
-  next_bill_cycle  DateTime?
-  created_at       DateTime      @default(now())
-  updated_at       DateTime      @updatedAt
-  created_by       String?       @db.VarChar(120)
-  updated_by       String?       @db.VarChar(120)
+  org_id           Int
+  assignee_user_id Int
+  customer_type    CustomerType?   @default(LOAN)
+  latitude         Decimal?        @db.Decimal(12, 12)
+  longitude        Decimal?        @db.Decimal(12, 12)
+  created_at       DateTime        @default(now())
+  updated_at       DateTime        @updatedAt
+  created_by       String?         @db.VarChar(120)
+  updated_by       String?         @db.VarChar(120)
   deleted_at       DateTime?
-  deleted_by       String?       @db.VarChar(120)
-  collections      collections[]
-  branches         branches      @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  deleted_by       String?         @db.VarChar(120)
+  branches         branches?       @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  organizations    organizations?  @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  loans            loans[]
+  groupMembers     group_members[]
+
+  @@unique([org_id, customer_code])
+  @@index([org_id, customer_code])
+}
+
+model loans {
+  id                 Int           @id @default(autoincrement())
+  loan_number        String?       @db.VarChar(120)
+  customer_id        Int
+  principal_amount   Decimal       @db.Decimal(10, 2)
+  interest_amount    Decimal       @db.Decimal(10, 2)
+  collection_amount  Decimal?      @default(0) @db.Decimal(10, 2)
+  last_paid_at       DateTime?
+  interest_rate      Decimal?      @db.Decimal(10, 2)
+  collection_type_id Int
+  tenure             Int
+  start_date         DateTime
+  end_date           DateTime
+  status             LoanStatus    @default(ACTIVE)
+  created_at         DateTime      @default(now())
+  updated_at         DateTime      @updatedAt
+  created_by         String?       @db.VarChar(120)
+  updated_by         String?       @db.VarChar(120)
+  deleted_at         DateTime?
+  deleted_by         String?       @db.VarChar(120)
+  customers          customers     @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  collections        collections[]
+
+  @@unique([loan_number])
+  @@index([customer_id, loan_number])
 }
 
 model collections {
-  id                 Int       @id @default(autoincrement())
-  customer_id        Int
-  amount             Decimal   @db.Decimal(10, 2)
-  description        String?
-  next_bill_cycle    DateTime
-  no_of_dues_pay     Int?
-  is_full_settlement Boolean?  @default(false)
-  isPaid             Boolean   @default(false)
-  created_by         String?   @db.VarChar(120)
-  created_at         DateTime  @default(now())
-  updated_at         DateTime  @updatedAt
-  updated_by         String?   @db.VarChar(120)
-  deleted_at         DateTime?
-  deleted_by         String?   @db.VarChar(120)
-  customers          customers @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  id                Int         @id @default(autoincrement())
+  loan_id           Int
+  amount            Decimal     @db.Decimal(10, 2)
+  payment_mode      PaymentMode @default(CASH)
+  payment_reference String?     @db.VarChar(120)
+  description       String?
+  created_by        String?     @db.VarChar(120)
+  created_at        DateTime    @default(now())
+  updated_at        DateTime    @updatedAt
+  updated_by        String?     @db.VarChar(120)
+  deleted_at        DateTime?
+  deleted_by        String?     @db.VarChar(120)
+  loans             loans?      @relation(fields: [loan_id], references: [id], onDelete: Cascade)
+}
+
+model expenses {
+  id              Int           @id @default(autoincrement())
+  name            String?
+  expense_type_id Int
+  user_id         Int?
+  branch_id       Int?
+  org_id          Int
+  status          ExpenseStatus @default(PENDING)
+  amount          Decimal       @db.Decimal(10, 2)
+  note            String?       @db.VarChar(120)
+  created_by      String?       @db.VarChar(120)
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
+  updated_by      String?       @db.VarChar(120)
+  deleted_at      DateTime?
+  deleted_by      String?       @db.VarChar(120)
+  users           users?        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  organizations   organizations @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  branches        branches?     @relation(fields: [branch_id], references: [id], onDelete: Cascade)
 }
 
 model tokenKey {
@@ -94,4 +247,90 @@ model tokenKey {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
   active     Boolean  @default(true)
+}
+
+model groups {
+  id              Int          @id @default(autoincrement())
+  name            String       @db.VarChar(120)
+  group_code      String?      @db.VarChar(120)
+  org_id          Int
+  branch_id       Int?
+  total_amount    Decimal      @db.Decimal(12, 2)
+  interest_amount Decimal      @db.Decimal(10, 2)
+  tenure          Int
+  total_members   Int          @default(0)
+  start_date      DateTime
+  status          MemberStatus @default(ACTIVE)
+  chit_config     Json?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  created_by String?  @db.VarChar(120)
+  updated_by String?  @db.VarChar(120)
+
+  organizations organizations? @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  branches      branches?      @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+
+  members     group_members[]
+  collections group_collections[]
+}
+
+model group_members {
+  id                 Int       @id @default(autoincrement())
+  collection_amount  Decimal?  @default(0) @db.Decimal(10, 2)
+  member_code        String?   @db.VarChar(120)
+  group_id           Int
+  customer_id        Int
+  joined_at          DateTime  @default(now())
+  month_no           Int?
+  is_winner          Boolean   @default(false)
+  last_paid_at       DateTime?
+  collection_type_id Int
+  created_at         DateTime  @default(now())
+  updated_at         DateTime  @updatedAt
+  created_by         String?   @db.VarChar(120)
+  updated_by         String?   @db.VarChar(120)
+
+  groups    groups?    @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  customers customers? @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+
+  groupCollections group_collections[]
+}
+
+model group_collections {
+  id              Int         @id @default(autoincrement())
+  group_id        Int
+  group_member_id Int
+  amount          Decimal     @db.Decimal(10, 2)
+  payment_mode    PaymentMode @default(CASH)
+  payment_ref     String?     @db.VarChar(120)
+  created_at      DateTime    @default(now())
+  updated_at      DateTime    @updatedAt
+  created_by      String?     @db.VarChar(120)
+  updated_by      String?     @db.VarChar(120)
+
+  groups        groups?        @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  group_members group_members? @relation(fields: [group_member_id], references: [id], onDelete: Cascade)
+}
+
+model sequences {
+  id            Int             @id @default(autoincrement())
+  org_id        Int
+  entity_type   String          @db.VarChar(50)
+  last_number   Int             @default(0)
+  created_at    DateTime        @default(now())
+  organizations organizations[]
+
+  @@unique([org_id, entity_type])
+}
+
+model activity_logs {
+  id         Int            @id @default(autoincrement())
+  user_id    Int
+  action     ActivityAction
+  entity     String
+  entity_id  Int
+  old_value  Json?
+  new_value  Json?
+  created_at DateTime       @default(now())
 }

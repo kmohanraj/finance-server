@@ -1,7 +1,7 @@
-import sendGrid from '@sendgrid/mail';
-import { IMail } from '../model/mailInterface';
-import Endpoints from './env-vars';
-import logger from './logger';
+import sendGrid from "@sendgrid/mail";
+import { IMail } from "../model/mailInterface";
+import Endpoints from "./env-vars";
+import logger from "./logger";
 
 class Email implements IMail {
   constructor(apiKey: string) {

@@ -1,22 +1,40 @@
 export default {
   CONFIG: {
-    PORT: '5000',
-    JSON_FILE_LIMIT: '50mb'
+    PORT: "5000",
+    JSON_FILE_LIMIT: "50mb"
   },
   ENVIRONMENTS: {
-    DEV: 'dev',
-    PROD: 'prod',
-    TEST: 'test'
+    DEV: "dev",
+    PROD: "prod",
+    TEST: "test"
   },
   ROLE_ID: {
-    SUPER_ADMIN: 'Super Admin',
+    SUPER_ADMIN: "SuperAdmin",
     SUPER_ID: 1,
-    ORG_ADMIN: 'Org Admin',
-    ORG_ID: 2,
-    ADMIN: 'Admin',
-    ADMIN_ID: 3,
-    EMPLOYEE: 'EMPLOYEE',
+    ADMIN: "Admin",
+    ADMIN_ID: 2,
+    MANAGER: "Manager",
+    MANAGER_ID: 3,
+    EMPLOYEE: "Employee",
     EMPLOYEE_ID: 4
+  },
+  ROLES: {
+    SUPER_ADMIN: {
+      id: 1,
+      name: "SuperAdmin"
+    },
+    ADMIN: {
+      id: 2,
+      name: "Admin"
+    },
+    MANAGER: {
+      id: 3,
+      name: "Manager"
+    },
+    EMPLOYEE: {
+      id: 4,
+      name: "Employee"
+    }
   },
   STATUS_CODE: {
     STATUS_200: 200,
@@ -29,80 +47,133 @@ export default {
     STATUS_404: 404
   },
   AUTHORIZATION_RESPONSES: {
-    USER_NOT_FOUND: 'User Not Found',
-    TOKEN_NOT_FOUND: 'Authorization failed. No access token.'
+    USER_NOT_FOUND: "User Not Found",
+    TOKEN_NOT_FOUND: "Authorization failed. No access token.",
+    INVALID_TOKEN: "Authorization failed. No access token."
   },
   MESSAGES: {
     SUCCESS: {
       USER: {
-        USER_CREATE: 'User added successfully',
-        USER_UPDATE: 'User record Updated',
-        USER_DELETE: 'User record removed'
+        USER_CREATE: "User added successfully",
+        USER_UPDATE: "User record Updated",
+        USER_DELETE: "User record removed",
+        CHANGE_PASSWORD: "New password is updated successfully"
       },
       CUSTOMER: {
-        CREATE: 'Customer added successfully'
+        CREATE: "Customer added successfully",
+        UPDATE: "Customer updated successfully"
+      },
+      LOAN: {
+        CREATE: "Loan added successfully",
+        UPDATE: "Loan updated successfully",
+        CLOSE: "Loan closed successfully"
       },
       COLLECTION: {
-        CREATE: 'Collection added successfully',
-        UPDATE: 'Collection updated successfully'
+        CREATE: "Collection added successfully",
+        UPDATE: "Collection updated successfully",
+        DELETE: "Collection deleted successfully"
       },
       BRANCH: {
-        CREATE: 'Branch added successfully'
+        CREATE: "Branch added successfully",
+        UPDATE: "Branch updated successfully",
+        DELETE: "Branch deleted successfully"
+      },
+      EXPENSE: {
+        CREATE: "Expense added successfully",
+        UPDATE: "Expense updated successfully",
+        DELETE: "Expense deleted successfully"
+      },
+      ORGANIZATION: {
+        CREATE: "Organization added successfully",
+        UPDATE: "Organization updated successfully",
+        DELETE: "Organization deleted successfully",
+        STATUS: "Organization status updated successfully"
       }
     },
     ERROR: {
       TOKEN_KEY: {
-        CREATE: 'Error while creating the tokenKey',
-        UPDATE: 'Error while updating the tokenKey',
-        DELETE: 'Error while deleting the tokenKey',
-        GET: 'Error while get the tokenKey',
-        ALL: 'Error while retrieving the all tokenKey'
+        CREATE: "Error while creating the tokenKey",
+        UPDATE: "Error while updating the tokenKey",
+        DELETE: "Error while deleting the tokenKey",
+        GET: "Error while get the tokenKey",
+        ALL: "Error while retrieving the all tokenKey"
       },
       ROLE: {
-        ROLE_GET: 'Error while getting role record',
-        GET_ALL: 'Unable to get the role'
+        ROLE_GET: "Error while getting role record",
+        GET_ALL: "Unable to get the role"
+      },
+      ORGANIZATION: {
+        CREATE: "Unable to create the organization",
+        UPDATE: "Unable to update the organization",
+        GET_ALL: "Unable to get the organization",
+        FIND_BY_ID: "Unable to find the organization",
+        DELETE: "Unable to delete the organization",
+        STATUS: "Unable to update the status",
+        EXISTS: "Organization already exists"
+      },
+      GROUP: {
+        CREATE: "Unable to create the group",
+        GET_ALL: "Unable to get the groups"
       },
       USER: {
-        USER_ALREADY_EXISTS: 'User record already found',
-        USER_UPDATE: 'Unable to update user record',
-        USER_DELETE: 'Unable to delete user record',
-        FIND_BY_ID: 'Unable to find the user',
-        USER_FETCH_ALL: 'Unable to retrieve user records',
-        USER_GET_USER: 'Unable to get user',
-        USER_INVALID: 'Invalid userId Parameter',
-        USER_CREATE: 'Unable to create user',
-        USER_PASSWORD_NOT_MATCH: 'Passwords does not Match',
-        INVALID_OLD_PASSWORD: 'Old password is invalid',
-        USER_LOGIN: 'Unable to Login',
-        USER_NOT_FOUND: 'User record not found',
+        EXISTS: "User already exists",
+        USER_UPDATE: "Unable to update user record",
+        USER_DELETE: "Unable to delete user record",
+        FIND_BY_ID: "Unable to find the user",
+        USER_FETCH_ALL: "Unable to retrieve user records",
+        USER_GET_USER: "Unable to get user",
+        NO_ACCESS: "No Access",
+        USER_CREATE: "Unable to create user",
+        USER_PASSWORD_NOT_MATCH: "Invalid credentials or inactive account",
+        INVALID_OLD_PASSWORD: "Old password is invalid",
+        USER_LOGIN: "Unable to Login",
+        USER_NOT_FOUND: "User record not found",
         INVALID_FIRST_LOGIN:
-          'Invalid first login attempt, User already resetted the password',
-        USER_INACTIVE: 'Please contact you organization',
-        ALL: 'Unable to retrieve the users'
+          "Invalid first login attempt, User already reset the password",
+        USER_INACTIVE: "Invalid credentials or inactive account",
+        ALL: "Unable to retrieve the users"
       },
       CUSTOMER: {
-        CREATE: 'Unable to create customer',
-        ALL: 'Unable to retrieve the customer'
+        CREATE: "Unable to create customer",
+        UPDATE: "Unable to update customer",
+        ALL: "Unable to retrieve the customer"
+      },
+      LOAN: {
+        CREATE: "Unable to create loan",
+        UPDATE: "Unable to update loan",
+        CLOSE: "Unable to close loan",
+        NOT_FOUND: "Loan record not found",
+        ALL: "Unable to retrieve the loan"
       },
       COLLECTION: {
-        CREATE: 'Unable to create collection',
-        UPDATE: 'Unable to update collection',
-        ALL: 'Unable to retrieve the collection'
+        CREATE: "Unable to create collection",
+        UPDATE: "Unable to update collection",
+        ALL: "Unable to retrieve the collection",
+        DELETE: "Unable to delete collection"
       },
       BRANCH: {
-        CREATE: 'Unable to create branch',
-        ALL: 'Unable to retrieve the branch',
-        DELETE: 'Unable to delete branch'
+        CREATE: "Unable to create branch",
+        UPDATE: "Unable to update branch",
+        ALL: "Unable to retrieve the branch",
+        DELETE: "Unable to delete branch",
+        FIND_BY_ID: "Unable to find the branches"
+      },
+      EXPENSE: {
+        CREATE: "Unable to create expense",
+        UPDATE: "Unable to update expense",
+        ALL: "Unable to retrieve the expense",
+        DELETE: "Unable to delete expense",
+        FIND_BY_ID: "Unable to find the expenses"
       }
     }
   },
   UTILS: {
-    REFRESH_TOKEN_EXPIRED: 'REFRESH_TOKEN_EXPIRED',
-    REFRESH_ACCESS_TOKEN: 'UNABLE TO REFRESH ACCESS TOKEN',
-    REFRESH_TOKEN: 'Unable to refresh access token',
-    UNABLE_TO_GENERATE_TOKEN: 'Unable to Generate Token'
+    REFRESH_TOKEN_EXPIRED: "REFRESH_TOKEN_EXPIRED",
+    REFRESH_ACCESS_TOKEN: "UNABLE TO REFRESH ACCESS TOKEN",
+    REFRESH_TOKEN: "Unable to refresh access token",
+    UNABLE_TO_GENERATE_TOKEN: "Unable to Generate Token"
   },
   PRISMA: {
-    PRIMARY: 'P2002'
+    PRIMARY: "P2002"
   }
 };

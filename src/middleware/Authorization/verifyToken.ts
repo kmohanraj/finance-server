@@ -1,44 +1,53 @@
-import express from 'express';
-import jwt from 'jsonwebtoken';
-import { users } from '@prisma/client';
-import CONSTANTS from '../../config/constants';
-import * as UsersRepository from '../../repository/users.repository';
-import RefreshAccessToken from '../../util/refreshAccessToken';
+import express from "express";
+import jwt from "jsonwebtoken";
+import { AuthRequest } from "../../types/type";
+import CONSTANTS from "../../config/constants";
+import envVars from "../../utils/env-vars";
 
 export default async (
-  req: express.Request,
+  req: AuthRequest,
   res: express.Response,
   next: express.NextFunction
-): Promise<unknown> => {
-  const userData = await UsersRepository.findByValue({
-    id: Number(req.params.userId)
-  });
-  if (!userData) {
-    return res
-      .status(CONSTANTS.STATUS_CODE.STATUS_400)
-      .json({ info: CONSTANTS.AUTHORIZATION_RESPONSES.USER_NOT_FOUND });
-  }
-  if (
-    req.body.allowedRole &&
-    !req.body.allowedRole.includes(userData.role_id)
-  ) {
-    return res.sendStatus(CONSTANTS.STATUS_CODE.STATUS_401);
-  }
-  const refreshTokenData = await RefreshAccessToken(userData as users);
-  return jwt.verify(
-    req.headers['authorization'] as string,
-    userData.access_token as string,
-    async (err, data) => {
-      if (err) {
-        if (refreshTokenData === CONSTANTS.UTILS.REFRESH_TOKEN_EXPIRED) {
-          return res.sendStatus(CONSTANTS.STATUS_CODE.STATUS_401);
-        }
-        return res.sendStatus(CONSTANTS.STATUS_CODE.STATUS_401);
-      }
-      if (data) {
-        res.setHeader('authorization', refreshTokenData as string);
-        return next();
-      }
+): Promise<void> => {
+  try {
+    const authHeader = req.headers.authorization;
+
+    // 1. Validate Authorization header
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      res
+        .status(CONSTANTS.STATUS_CODE.STATUS_401)
+        .json({ info: CONSTANTS.AUTHORIZATION_RESPONSES.TOKEN_NOT_FOUND });
+      return;
     }
-  );
+
+    // 2. Extract token
+    // const token = authHeader.split(" ")[1];
+
+    // 3. Verify token (NON-BLOCKING)
+    // 2. Extract token
+    const token = authHeader.split(" ")[1];
+
+    // 3. Verify token (NON-BLOCKING)
+    const payload = jwt.verify(
+      token,
+      envVars.token.jwtSecret
+    ) as jwt.JwtPayload;
+
+    // 4. Attach user info to request
+    req.user = {
+      user_id: payload.user_id,
+      email: payload.email,
+      org_id: payload.org_id,
+      role_id: payload.role_id,
+      ...(payload.isFirstLogin && { isFirstLogin: payload?.isFirstLogin }),
+      ...(payload.branch_id && { branch_id: payload.branch_id })
+    };
+
+    // 5. Continue request
+    next();
+  } catch (err) {
+    res
+      .status(CONSTANTS.STATUS_CODE.STATUS_401)
+      .json({ info: CONSTANTS.AUTHORIZATION_RESPONSES.INVALID_TOKEN });
+  }
 };

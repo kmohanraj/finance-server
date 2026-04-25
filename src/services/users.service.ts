@@ -1,38 +1,51 @@
-import { Prisma } from '@prisma/client';
-import bcryptCompareHash from '../util/bcryptCompareHash';
-import logger, { loginRecords } from '../util/logger';
-import signJWT from '../util/signJWT';
-import * as UserRepository from '../repository/users.repository';
-import CONSTANTS from '../config/constants';
-import generateHashedString from '../util/generateHashedString';
-import { IStatus, IResetPasswordOnFirstLogin } from '../types/type';
-import findOrGenerateKey from '../util/findOrGenerateKey';
-import envVars from '../util/env-vars';
+import { Prisma } from "@prisma/client";
+import bcryptCompareHash from "../utils/bcryptCompareHash";
+import logger, { loginRecords } from "../utils/logger";
+import signJWT from "../utils/signJWT";
+import * as UserRepository from "../repository/users.repository";
+import * as OrganizationRepo from "../repository/organization.repository";
+import CONSTANTS from "../config/constants";
+import generateHashedString from "../utils/generateHashedString";
+import {
+  IStatus,
+  IResetPasswordOnFirstLogin,
+  AuthRequest
+} from "../types/type";
+import envVars from "../utils/env-vars";
 
 const { MESSAGES, STATUS_CODE, ROLE_ID } = CONSTANTS;
 
+const checkIsExisting = async (data: {
+  id?: number;
+  org_id: number;
+  phone: string;
+  email: string;
+}) => {
+  return await UserRepository.findByValue({
+    AND: [
+      {
+        OR: [{ phone: data.phone }, { email: { equals: data.email } }]
+      },
+      { id: { not: data.id } }
+    ]
+  });
+};
+
 export const register = async (
   data: Prisma.usersUncheckedCreateInput,
-  currentUserId: number
+  currentUser: AuthRequest["user"]
 ): Promise<IStatus> => {
   try {
     const passwordHash = generateHashedString(data.password);
-    const currentUser = await UserRepository.findByValue({
-      id: Number(currentUserId)
+    const isExisting = await checkIsExisting({
+      org_id: Number(data.org_id),
+      phone: data.phone as string,
+      email: data.email
     });
-    if (!currentUser) {
-      return {
-        status: STATUS_CODE.STATUS_401,
-        message: MESSAGES.ERROR.USER.USER_INVALID
-      };
-    }
-    const isUserAlreadyExists = await UserRepository.findByValue({
-      email: data.email.toLocaleLowerCase()
-    });
-    if (isUserAlreadyExists) {
+    if (isExisting) {
       return {
         status: STATUS_CODE.STATUS_409,
-        message: MESSAGES.ERROR.USER.USER_ALREADY_EXISTS
+        message: MESSAGES.ERROR.USER.EXISTS
       };
     }
     const payload: Prisma.usersUncheckedCreateInput = {
@@ -40,9 +53,11 @@ export const register = async (
       name: data.name,
       phone: data.phone,
       role_id: data.role_id,
+      org_id: data.org_id ? data.org_id : null,
+      branch_id: data.branch_id ? data.branch_id : null,
       password: passwordHash,
-      created_by: currentUser.email,
-      updated_by: currentUser.email
+      created_by: currentUser?.email,
+      updated_by: currentUser?.email
     };
     const user = await UserRepository.create(payload);
     if (user) {
@@ -66,11 +81,9 @@ export const register = async (
 };
 
 export const resetPasswordFirstLogin = async (
+  currentUser: AuthRequest["user"],
   payload: IResetPasswordOnFirstLogin
 ) => {
-  const currentUser = await UserRepository.findByValue({
-    email: payload.email.toLocaleLowerCase()
-  });
   if (!currentUser) {
     return {
       status: STATUS_CODE.STATUS_400,
@@ -95,7 +108,7 @@ export const resetPasswordFirstLogin = async (
       password: passwordHash,
       isFirstLogin: false
     },
-    { id: currentUser.id }
+    { id: currentUser.user_id }
   );
   if (!update) {
     return {
@@ -105,17 +118,26 @@ export const resetPasswordFirstLogin = async (
   }
   return {
     status: STATUS_CODE.STATUS_200,
-    message: { isFirstLogin: update.isFirstLogin }
+    message: MESSAGES.SUCCESS.USER.CHANGE_PASSWORD
   };
 };
 
 export const login = async (email: string, password: string) => {
   try {
-    const key = await findOrGenerateKey();
     const currentUser = await UserRepository.findByValue({
       email: email.toLocaleLowerCase(),
       is_active: true,
-      deleted_at: { equals: null }
+      deleted_at: { equals: null },
+      OR: [
+        {
+          organizations: {
+            deleted_at: null
+          }
+        },
+        {
+          organizations: null
+        }
+      ]
     });
     if (currentUser === null) {
       return {
@@ -125,31 +147,55 @@ export const login = async (email: string, password: string) => {
     }
     if (bcryptCompareHash(password, currentUser?.password as string)) {
       const payload = {
-        userId: currentUser?.id,
+        user_id: currentUser?.id,
+        email: currentUser?.email,
         role_id: currentUser?.role_id,
-        name: currentUser?.name
+        ...(currentUser?.isFirstLogin
+          ? { isFirstLogin: currentUser?.isFirstLogin }
+          : {})
       };
-      const token = signJWT(
-        payload,
-        key as string,
-        envVars.token.refreshTokenExpiry
-      );
-      const updateToken = await UserRepository.update(
-        { access_token: token },
-        { id: currentUser?.id }
-      );
+      if (currentUser?.org_id) {
+        Object.assign(payload, { org_id: currentUser?.org_id });
+      }
+      if (currentUser?.branch_id) {
+        Object.assign(payload, { branch_id: currentUser?.branch_id });
+      }
+      // Sign JWT with the fixed secret;
       const accessToken = signJWT(
         payload,
-        updateToken?.access_token as string,
+        envVars.token.jwtSecret,
         envVars.token.accessTokenExpiry
       );
+      await UserRepository.update(
+        { access_token: accessToken },
+        { id: currentUser?.id }
+      );
+      let currentUserLogo = { logo: "" };
+      if (currentUser?.org_id) {
+        const orgResult = await OrganizationRepo.findByValue({
+          id: currentUser?.org_id
+        });
+        const isObject = typeof orgResult === "object";
+        const hasLogo = isObject && orgResult !== null && "logo" in orgResult;
+        if (orgResult && hasLogo) {
+          currentUserLogo = orgResult as { logo: string };
+        } else {
+          currentUserLogo = { logo: "" };
+        }
+      }
+
       return {
         status: STATUS_CODE.STATUS_200,
         message: {
-          user: currentUser?.id,
-          role: currentUser?.role_id,
+          user_id: currentUser?.id,
+          org_id: currentUser?.org_id,
+          role_id: currentUser?.role_id,
+          branch_id: currentUser?.branch_id,
           name: currentUser?.name,
-          isFirstLogin: currentUser?.isFirstLogin
+          email: currentUser?.email,
+          isFirstLogin: currentUser?.isFirstLogin,
+          logo: currentUserLogo?.logo,
+          accessToken
         },
         accessToken
       };
@@ -193,19 +239,19 @@ export const update = async (
   id: number,
   userId: number
 ): Promise<IStatus> => {
-  const isUserAlreadyExists = await UserRepository.findOne({
-    email: data?.email
+  const currentUser = await UserRepository.findByValue({ id: userId });
+  const isExisting = await checkIsExisting({
+    id: id,
+    phone: data.phone as string,
+    email: data.email,
+    org_id: 0
   });
-  if (
-    isUserAlreadyExists?.email === data.email &&
-    isUserAlreadyExists?.id !== id
-  ) {
+  if (isExisting) {
     return {
       status: STATUS_CODE.STATUS_409,
-      message: MESSAGES.ERROR.USER.USER_ALREADY_EXISTS
+      message: MESSAGES.ERROR.USER.EXISTS
     };
   }
-  const currentUser = await UserRepository.findByValue({ id: userId });
   const { password, ...filterData } = data;
   const updatePass = password
     ? { password: generateHashedString(password as string) }
@@ -228,24 +274,37 @@ export const update = async (
   };
 };
 
-export const getAll = async (userId: number) => {
-  const currentUser = await UserRepository.findByValue({ id: userId });
+export const getAll = async (currentUser: AuthRequest["user"]) => {
   let getAll;
   const selectedQuery = {
     id: true,
     name: true,
     email: true,
-    access_token: true,
+    access_token: false,
+    password: false,
     phone: true,
     is_active: true,
+    branch_id: true,
     role_id: true,
-    roles: { select: { id: true, name: true } }
+    org_id: true,
+    roles: { select: { id: true, name: true } },
+    organizations: { select: { id: true, name: true } },
+    branches: { select: { id: true, name: true } }
   };
   switch (currentUser?.role_id) {
+    case ROLE_ID.SUPER_ID:
+      getAll = await UserRepository.findMany({
+        where: {
+          role_id: ROLE_ID.ADMIN_ID,
+          deleted_at: null
+        },
+        select: selectedQuery
+      });
+      break;
     case ROLE_ID.ADMIN_ID:
       getAll = await UserRepository.findMany({
         where: {
-          role_id: ROLE_ID.ORG_ID,
+          org_id: currentUser.org_id,
           deleted_at: null
         },
         select: selectedQuery
@@ -254,9 +313,14 @@ export const getAll = async (userId: number) => {
     default:
       getAll = await UserRepository.findMany({
         where: {
+          role_id: {
+            notIn: [ROLE_ID.SUPER_ID, ROLE_ID.ADMIN_ID]
+          },
+          org_id: currentUser?.org_id,
+          branch_id: currentUser?.branch_id,
           deleted_at: null
         },
-        select: selectedQuery
+        select: { ...selectedQuery, branch_id: true }
       });
   }
   if (getAll) {

@@ -1,5 +1,6 @@
-import express from 'express';
-import * as UserService from '../../../services/users.service';
+import express from "express";
+import * as UserService from "../../../services/users.service";
+import { AuthRequest } from "../../../types/type";
 
 class UsersController {
   async login(
@@ -9,14 +10,17 @@ class UsersController {
     const { email, password } = req.body;
     const loginData = await UserService.login(email, password);
     if (loginData.accessToken) {
-      res.setHeader('authorization', loginData.accessToken as string);
+      res.setHeader("authorization", loginData.accessToken as string);
     }
     return res.status(loginData.status).json({ info: loginData.message });
   }
 
-  async resetPasswordAtFirst(req: express.Request, res: express.Response) {
+  async resetPasswordAtFirst(req: AuthRequest, res: express.Response) {
+    const currentUser = req.user;
+    const data = req.body;
     const resetPasswordStatus = await UserService.resetPasswordFirstLogin(
-      req.body
+      currentUser,
+      data
     );
     return res
       .status(resetPasswordStatus.status)
@@ -24,25 +28,22 @@ class UsersController {
   }
 
   async register(
-    req: express.Request,
+    req: AuthRequest,
     res: express.Response
   ): Promise<express.Response> {
-    const { userId: currentUserId } = req.params;
-    const registerResult = await UserService.register(
-      req.body,
-      Number(currentUserId)
-    );
+    const currentUser = req.user;
+    const registerResult = await UserService.register(req.body, currentUser);
     return res
       .status(registerResult.status)
       .json({ info: registerResult.message });
   }
 
   async update(req: express.Request, res: express.Response) {
-    const { id, data } = req.body;
+    const { data } = req.body;
     delete data.allowedRole;
     const response = await UserService.update(
       data,
-      id,
+      Number(req.params.id),
       Number(req.params.userId)
     );
     return res.status(response.status).json({ info: response.message });
@@ -54,9 +55,9 @@ class UsersController {
     return res.status(removeData.status).json({ info: removeData.message });
   }
 
-  async getAll(req: express.Request, res: express.Response) {
-    const { userId: currentUserId } = req.params;
-    const users = await UserService.getAll(Number(currentUserId));
+  async getAll(req: AuthRequest, res: express.Response) {
+    const currentUser = req.user;
+    const users = await UserService.getAll(currentUser);
     return res.status(users.status).json({ info: users.message });
   }
 }
