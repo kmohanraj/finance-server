@@ -21,12 +21,10 @@ class S3 {
           Body: fileBuffer
         })
         .promise();
-      logger.info(`${CONSTANTS.CONFIG.MESSAGES.SUCCESS.S3_UPLOAD}`);
+      logger.info(`${CONSTANTS.MESSAGES.SUCCESS.S3.S3_UPLOAD}`);
       return uploadStatus.Location;
     } catch (err) {
-      logger.info(
-        `${CONSTANTS.CONFIG.MESSAGES.ERROR.S3_UPLOAD} , { err : ${err}}`
-      );
+      logger.info(`${CONSTANTS.MESSAGES.ERROR.S3.S3_UPLOAD} , { err : ${err}}`);
     }
   }
 
@@ -38,11 +36,10 @@ class S3 {
           Key: fileName
         })
         .promise();
+      logger.info(`${CONSTANTS.MESSAGES.SUCCESS.S3.S3_DELETE}`);
       return deleteStatus.DeleteMarker;
     } catch (err) {
-      logger.info(
-        `${CONSTANTS.CONFIG.MESSAGES.ERROR.S3_DELETE}, { err: ${err}}`
-      );
+      logger.info(`${CONSTANTS.MESSAGES.ERROR.S3.S3_DELETE}, { err: ${err}}`);
     }
   }
 }

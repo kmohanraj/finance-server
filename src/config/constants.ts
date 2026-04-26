@@ -1,7 +1,12 @@
 export default {
   CONFIG: {
     PORT: "5000",
-    JSON_FILE_LIMIT: "50mb"
+    JSON_FILE_LIMIT: "50mb",
+    THUMBNAIL_LIMITATIONS: {
+      MAX_SIZE: 1048576, // 1 MB
+      MIME_TYPES: ["image/jpeg", "image/png"],
+      DIMENSIONS: { WIDTH: 480, HEIGHT: 270 }
+    }
   },
   ENVIRONMENTS: {
     DEV: "dev",
@@ -88,6 +93,10 @@ export default {
         UPDATE: "Organization updated successfully",
         DELETE: "Organization deleted successfully",
         STATUS: "Organization status updated successfully"
+      },
+      S3: {
+        S3_UPLOAD: "File Uploaded Successfully",
+        S3_DELETE: "File deleted successfully"
       }
     },
     ERROR: {
@@ -164,7 +173,12 @@ export default {
         ALL: "Unable to retrieve the expense",
         DELETE: "Unable to delete expense",
         FIND_BY_ID: "Unable to find the expenses"
-      }
+      },
+      S3: {
+        S3_UPLOAD: "Unable to upload file to S3",
+        S3_DELETE: "Unable to delete file from S3"
+      },
+      RESIZE: "Unable to resize image"
     }
   },
   UTILS: {

@@ -1,6 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { writeToString } from "fast-csv";
-import { IBulkUploadHeaders, IResultData } from "../model/bulkUploadInterfaces";
 
-export default async (row: IResultData[] | IBulkUploadHeaders[]) => {
+export default async (row: any[] | any[]) => {
   return await writeToString(row, { headers: true });
 };

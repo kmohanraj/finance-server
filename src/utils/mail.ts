@@ -1,5 +1,5 @@
 import sendGrid from "@sendgrid/mail";
-import { IMail } from "../model/mailInterface";
+import { IMail } from "./mailInterface";
 import Endpoints from "./env-vars";
 import logger from "./logger";
 
