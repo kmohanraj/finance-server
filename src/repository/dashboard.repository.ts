@@ -1,28 +1,17 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable indent */
 import { Prisma, customers, collections } from "@prisma/client";
+import moment from "moment";
 import { PrismaDBClient } from "../app";
-// import * as ExpenseRepository from "../repository/expense.repository";
 import CONSTANTS from "../config/constants";
 import {
   getCustomerDueDetails,
   getDateFormat,
   getTimeZone
 } from "../utils/util";
-import moment from "moment";
 import { AuthRequest } from "../types/type";
 
 const { ROLE_ID } = CONSTANTS;
-
-// type CustomerWithCollections = customers & {
-//   collections: collections[];
-//   start_date?: Date; // Add this line if start_date is optional, or remove ? if required
-//   end_date?: Date;
-//   days_of_interest?: number;
-//   collection_type_id?: number;
-//   is_active?: boolean;
-//   principal_amount?: number | string;
-//   interest_amount?: number | string;
-// };
 
 const order: Record<string, number> = {
   Overdue: 0,
