@@ -11,7 +11,7 @@ class ImageManipulator {
         .png({ quality: 80 })
         .toBuffer();
     } catch (err) {
-      logger.info(`${CONSTANTS.CONFIG.MESSAGES.ERROR.RESIZE}, { err: ${err} }`);
+      logger.info(`${CONSTANTS.MESSAGES.ERROR.RESIZE}, { err: ${err} }`);
     }
   }
 }
