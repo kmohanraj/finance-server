@@ -166,7 +166,6 @@ export const getAll = async () => {
     logo: true,
     phone: true,
     address: true,
-    customer_limit: true,
     status: true,
     created_by: true,
     updated_by: true

@@ -20,8 +20,7 @@
     "test": "NODE_ENV=$npm_package_config_test_env mocha tests/index.ts --config=.mocharc.json --exit",
     "test:coverage": "NODE_ENV=$npm_package_config_test_env nyc npm run test",
     "coverage": "jest -i --coverage",
-    "prettier": "prettier --check **/*.ts",
-    "prepare": "husky install"
+    "prettier": "prettier --check **/*.ts"
   },
   "config": {
     "dev_env": "dev",
@@ -75,7 +74,6 @@
     "eslint": "^8.50.0",
     "eslint-plugin-prettier": "^5.0.0",
     "eslint-plugin-security": "^1.7.1",
-    "husky": "^7.0.4",
     "lint-staged": "^14.0.1",
     "mocha": "^10.2.0",
     "moment": "^2.30.1",
