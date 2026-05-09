@@ -87,14 +87,14 @@ export default {
   },
   cors: {
     origin: CORS_ORIGIN
-  },
-  thumbnailBucket: {
-    // accessKey: THUMBNAIL_BUCKET_ACCESS_KEY,
-    // secretKey: THUMBNAIL_BUCKET_SECRET_ACCESS_KEY,
-    // name: THUMBNAIL_BUCKET_NAME
-  },
-  mail: {
-    // apiKey: SEND_GRID_KEY,
-    // from: FROM_ADDRESS
   }
+  // thumbnailBucket: {
+  // accessKey: THUMBNAIL_BUCKET_ACCESS_KEY,
+  // secretKey: THUMBNAIL_BUCKET_SECRET_ACCESS_KEY,
+  // name: THUMBNAIL_BUCKET_NAME
+  // },
+  // mail: {
+  // apiKey: SEND_GRID_KEY,
+  // from: FROM_ADDRESS
+  // }
 };
