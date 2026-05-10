@@ -164,6 +164,7 @@ CREATE TABLE `expenses` (
     `user_id` INTEGER NULL,
     `branch_id` INTEGER NULL,
     `org_id` INTEGER NOT NULL,
+    `expense_date` DATETIME(3) NOT NULL,
     `status` ENUM('APPROVED', 'PENDING', 'REJECTED') NOT NULL DEFAULT 'PENDING',
     `amount` DECIMAL(10, 2) NOT NULL,
     `note` VARCHAR(120) NULL,
