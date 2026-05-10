@@ -64,6 +64,11 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
             select: {
               name: true
             }
+          },
+          users: {
+            select: {
+              name: true
+            }
           }
         },
         orderBy: [{ updated_at: "desc" }]
@@ -75,14 +80,28 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
           org_id: Number(currentUser.org_id),
           branch_id: Number(currentUser.branch_id)
         },
+        include: {
+          users: {
+            select: {
+              name: true
+            }
+          }
+        },
         orderBy: [{ updated_at: "desc" }]
       });
       break;
     case ROLE_ID.EMPLOYEE_ID:
       response = await ExpenseRepository.getAll({
         where: {
-          org_id: Number(currentUser.org_id),
+          user_id: Number(currentUser.user_id),
           branch_id: Number(currentUser.branch_id)
+        },
+        include: {
+          users: {
+            select: {
+              name: true
+            }
+          }
         },
         orderBy: [{ updated_at: "desc" }]
       });
