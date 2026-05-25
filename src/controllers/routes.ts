@@ -33,6 +33,12 @@ router.post(
   UserController.register
 );
 router.post("/auth/login", UserValidator.loginValidator, UserController.login);
+router.post(
+  "/auth/logout",
+  verifyToken,
+  Authorization.hasRole(SUPER_ADMIN.id, ADMIN.id, MANAGER.id, EMPLOYEE.id),
+  UserController.logout
+);
 router.get(
   "/users",
   verifyToken,

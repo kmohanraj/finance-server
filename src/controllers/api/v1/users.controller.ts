@@ -15,6 +15,12 @@ class UsersController {
     return res.status(loginData.status).json({ info: loginData.message });
   }
 
+  async logout(req: AuthRequest, res: express.Response) {
+    const currentUser = req.user;
+    const logoutData = await UserService.logout(currentUser);
+    return res.status(logoutData.status).json({ info: logoutData.message });
+  }
+
   async resetPasswordAtFirst(req: AuthRequest, res: express.Response) {
     const currentUser = req.user;
     const data = req.body;
