@@ -227,6 +227,7 @@ model expenses {
   user_id         Int?
   branch_id       Int?
   org_id          Int
+  expense_date    DateTime
   status          ExpenseStatus @default(PENDING)
   amount          Decimal       @db.Decimal(10, 2)
   note            String?       @db.VarChar(120)

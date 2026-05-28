@@ -33,6 +33,12 @@ router.post(
   UserController.register
 );
 router.post("/auth/login", UserValidator.loginValidator, UserController.login);
+router.post(
+  "/auth/logout",
+  verifyToken,
+  Authorization.hasRole(SUPER_ADMIN.id, ADMIN.id, MANAGER.id, EMPLOYEE.id),
+  UserController.logout
+);
 router.get(
   "/users",
   verifyToken,
@@ -45,7 +51,12 @@ router.post(
   Authorization.hasRole(SUPER_ADMIN.id, ADMIN.id, MANAGER.id, EMPLOYEE.id),
   UserController.resetPasswordAtFirst
 );
-router.delete("/:userId/user/delete", verifyToken, UserController.remove);
+router.delete(
+  "/:userId/user/delete",
+  verifyToken,
+  UserController.remove,
+  Authorization.hasRole(SUPER_ADMIN.id, ADMIN.id, MANAGER.id)
+);
 router.put(
   "/:userId/user/update/:id",
   verifyToken,
@@ -153,7 +164,12 @@ router.get(
 );
 router.put("/customers/:customerId", verifyToken, CustomerController.update);
 router.patch("/customers/:customerId", verifyToken, BranchController.update);
-router.delete("/customers/:customerId", verifyToken, CustomerController.remove);
+router.delete(
+  "/customers/:customerId",
+  verifyToken,
+  Authorization.hasRole(ADMIN.id, MANAGER.id),
+  CustomerController.remove
+);
 // -------------------------------------Loans------------------------------------
 router.post(
   "/customers/:customerId/loans",
@@ -236,7 +252,7 @@ router.patch(
 router.delete(
   "/loans/:loanId/collections/:collectionId",
   verifyToken,
-  Authorization.hasRole(ADMIN.id, MANAGER.id, EMPLOYEE.id),
+  Authorization.hasRole(ADMIN.id, MANAGER.id),
   CollectionController.deleteCollection
 );
 

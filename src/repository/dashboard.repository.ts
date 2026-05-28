@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable indent */
-import { Prisma, customers, collections } from "@prisma/client";
+import { Prisma, customers, collections, ExpenseStatus } from "@prisma/client";
 import moment from "moment";
 import { PrismaDBClient } from "../app";
 import CONSTANTS from "../config/constants";
@@ -220,7 +220,10 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
       customer_type: "LOAN"
     });
     const totals = calculateLoanTotals(customers);
-    const expenseData = await getExpenseData({ org_id: currentUserOrgId });
+    const expenseData = await getExpenseData({
+      org_id: currentUserOrgId,
+      status: ExpenseStatus.APPROVED
+    });
     const branchExpenses = getTransformExpenses(expenseData);
     const branchTotals = new Map();
     customers.forEach((customer) => {
@@ -333,7 +336,8 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
     const totalCustomer = getInActiveCustomers(customers);
     const expenseData = await getExpenseData({
       org_id: currentUserOrgId,
-      branch_id: Number(currentUser?.branch_id)
+      branch_id: Number(currentUser?.branch_id),
+      status: ExpenseStatus.APPROVED
     });
     const branchExpenses = getTransformExpenses(expenseData);
     const totals = calculateLoanTotals(customers);

@@ -62,7 +62,8 @@ export default {
         USER_CREATE: "User added successfully",
         USER_UPDATE: "User record Updated",
         USER_DELETE: "User record removed",
-        CHANGE_PASSWORD: "New password is updated successfully"
+        CHANGE_PASSWORD: "New password is updated successfully",
+        LOGOUT: "Logout successful"
       },
       CUSTOMER: {
         CREATE: "Customer added successfully",
@@ -140,7 +141,8 @@ export default {
         INVALID_FIRST_LOGIN:
           "Invalid first login attempt, User already reset the password",
         USER_INACTIVE: "Invalid credentials or inactive account",
-        ALL: "Unable to retrieve the users"
+        ALL: "Unable to retrieve the users",
+        USER_LOGOUT: "Unable to logout"
       },
       CUSTOMER: {
         CREATE: "Unable to create customer",

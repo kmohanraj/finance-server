@@ -19,11 +19,11 @@ declare const process: {
     JWT_SECRET: string;
     SECRET_BYTE_LENGTH: number;
     CORS_ORIGIN: string;
-    THUMBNAIL_BUCKET_ACCESS_KEY: string;
-    THUMBNAIL_BUCKET_SECRET_ACCESS_KEY: string;
-    THUMBNAIL_BUCKET_NAME: string;
-    SEND_GRID_KEY: string;
-    FROM_ADDRESS: string;
+    // THUMBNAIL_BUCKET_ACCESS_KEY: string;
+    // THUMBNAIL_BUCKET_SECRET_ACCESS_KEY: string;
+    // THUMBNAIL_BUCKET_NAME: string;
+    // SEND_GRID_KEY: string;
+    // FROM_ADDRESS: string;
   };
 };
 dotenv.config({
@@ -39,12 +39,12 @@ const envSchema = joi
     ACCESS_TOKEN_EXPIRY: joi.string().required(),
     JWT_SECRET: joi.string().required(),
     SECRET_BYTE_LENGTH: joi.number().required(),
-    CORS_ORIGIN: joi.string().required(),
-    THUMBNAIL_BUCKET_ACCESS_KEY: joi.string().required(),
-    THUMBNAIL_BUCKET_SECRET_ACCESS_KEY: joi.string().required(),
-    THUMBNAIL_BUCKET_NAME: joi.string().required(),
-    SEND_GRID_KEY: joi.string().required(),
-    FROM_ADDRESS: joi.string().required()
+    CORS_ORIGIN: joi.string().required()
+    // THUMBNAIL_BUCKET_ACCESS_KEY: joi.string().required(),
+    // THUMBNAIL_BUCKET_SECRET_ACCESS_KEY: joi.string().required(),
+    // THUMBNAIL_BUCKET_NAME: joi.string().required(),
+    // SEND_GRID_KEY: joi.string().required(),
+    // FROM_ADDRESS: joi.string().required()
   })
   .unknown();
 
@@ -68,12 +68,12 @@ const {
   ACCESS_TOKEN_EXPIRY,
   JWT_SECRET,
   SECRET_BYTE_LENGTH,
-  CORS_ORIGIN,
-  THUMBNAIL_BUCKET_ACCESS_KEY,
-  THUMBNAIL_BUCKET_SECRET_ACCESS_KEY,
-  THUMBNAIL_BUCKET_NAME,
-  SEND_GRID_KEY,
-  FROM_ADDRESS
+  CORS_ORIGIN
+  // THUMBNAIL_BUCKET_ACCESS_KEY,
+  // THUMBNAIL_BUCKET_SECRET_ACCESS_KEY,
+  // THUMBNAIL_BUCKET_NAME,
+  // SEND_GRID_KEY,
+  // FROM_ADDRESS
 } = env;
 
 export default {
@@ -87,14 +87,14 @@ export default {
   },
   cors: {
     origin: CORS_ORIGIN
-  },
-  thumbnailBucket: {
-    accessKey: THUMBNAIL_BUCKET_ACCESS_KEY,
-    secretKey: THUMBNAIL_BUCKET_SECRET_ACCESS_KEY,
-    name: THUMBNAIL_BUCKET_NAME
-  },
-  mail: {
-    apiKey: SEND_GRID_KEY,
-    from: FROM_ADDRESS
   }
+  // thumbnailBucket: {
+  // accessKey: THUMBNAIL_BUCKET_ACCESS_KEY,
+  // secretKey: THUMBNAIL_BUCKET_SECRET_ACCESS_KEY,
+  // name: THUMBNAIL_BUCKET_NAME
+  // },
+  // mail: {
+  // apiKey: SEND_GRID_KEY,
+  // from: FROM_ADDRESS
+  // }
 };
