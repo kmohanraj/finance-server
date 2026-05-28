@@ -217,6 +217,38 @@ export const login = async (email: string, password: string) => {
   }
 };
 
+export const logout = async (currentUser: AuthRequest["user"]) => {
+  try {
+    if (!currentUser?.user_id) {
+      return {
+        status: STATUS_CODE.STATUS_401,
+        message: MESSAGES.ERROR.USER.USER_NOT_FOUND
+      };
+    }
+
+    await UserRepository.update(
+      {
+        access_token: null
+      },
+      {
+        id: currentUser.user_id
+      }
+    );
+
+    return {
+      status: STATUS_CODE.STATUS_200,
+      message: MESSAGES.SUCCESS.USER.LOGOUT
+    };
+  } catch (err) {
+    logger.error(`Logout failed: ${err}`);
+
+    return {
+      status: STATUS_CODE.STATUS_500,
+      message: MESSAGES.ERROR.USER.USER_LOGOUT
+    };
+  }
+};
+
 export const remove = async (id: number, userId: number): Promise<IStatus> => {
   const currentUser = await UserRepository.findByValue({ id: userId });
   if (currentUser) {
