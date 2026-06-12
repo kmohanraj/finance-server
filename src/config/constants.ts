@@ -54,7 +54,7 @@ export default {
   AUTHORIZATION_RESPONSES: {
     USER_NOT_FOUND: "User Not Found",
     TOKEN_NOT_FOUND: "Authorization failed. No access token.",
-    INVALID_TOKEN: "Authorization failed. No access token."
+    TOKEN_EXPIRED: "Session expired. Please login again."
   },
   MESSAGES: {
     SUCCESS: {

@@ -3,12 +3,14 @@ import jwt from "jsonwebtoken";
 import { AuthRequest } from "../../types/type";
 import CONSTANTS from "../../config/constants";
 import envVars from "../../utils/env-vars";
+import { PrismaDBClient } from "../../app";
 
 export default async (
   req: AuthRequest,
   res: express.Response,
   next: express.NextFunction
 ): Promise<void> => {
+  let token = "";
   try {
     const authHeader = req.headers.authorization;
 
@@ -25,7 +27,7 @@ export default async (
 
     // 3. Verify token (NON-BLOCKING)
     // 2. Extract token
-    const token = authHeader.split(" ")[1];
+    token = authHeader.split(" ")[1];
 
     // 3. Verify token (NON-BLOCKING)
     const payload = jwt.verify(
@@ -46,8 +48,29 @@ export default async (
     // 5. Continue request
     next();
   } catch (err) {
+    if (err instanceof jwt.TokenExpiredError && token) {
+      try {
+        const decode = jwt.decode(token) as jwt.JwtPayload;
+
+        if (decode.user_id) {
+          await PrismaDBClient.users.update({
+            where: { id: decode.user_id },
+            data: { access_token: null }
+          });
+        }
+      } catch (updateErr) {
+        console.error("Error updating user login status:", updateErr);
+      }
+    }
+    if (err instanceof jwt.JsonWebTokenError) {
+      res
+        .status(CONSTANTS.STATUS_CODE.STATUS_401)
+        .json({ info: CONSTANTS.AUTHORIZATION_RESPONSES.TOKEN_NOT_FOUND });
+      return;
+    }
+
     res
-      .status(CONSTANTS.STATUS_CODE.STATUS_401)
-      .json({ info: CONSTANTS.AUTHORIZATION_RESPONSES.INVALID_TOKEN });
+      .status(CONSTANTS.STATUS_CODE.STATUS_500)
+      .json({ info: "Authentication failed." });
   }
 };
