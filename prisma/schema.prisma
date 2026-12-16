@@ -57,6 +57,13 @@ enum SubscriptionStatus {
   CANCELLED
 }
 
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  HALF_YEARLY
+  YEARLY
+}
+
 enum ActivityAction {
   CREATE
   UPDATE
@@ -89,6 +96,7 @@ model users {
   phone         String?        @db.VarChar(10)
   access_token  String?        @db.VarChar(500)
   isFirstLogin  Boolean        @default(true) @db.TinyInt()
+  temporary_password_expires_at DateTime?
   is_active     Boolean        @default(true) @db.TinyInt()
   role_id       Int
   branch_id     Int?
@@ -106,7 +114,36 @@ model users {
   expenses expenses[]
 }
 
+model pending_renewals {
+  org_id Int @id
+  payment_id Int @unique
+  plan_id Int
+  starts_on DateTime @db.Date
+  terms Json
+  organization organizations @relation(fields: [org_id], references: [id], onDelete: Restrict)
+  payment subscription_payments @relation(fields: [payment_id], references: [id], onDelete: Restrict)
+  plan subscription_plans @relation(fields: [plan_id], references: [id], onDelete: Restrict)
+  @@index([starts_on])
+}
+
+model announcements {
+  team_only Boolean @default(false)
+  expires_at DateTime?
+  id Int @id @default(autoincrement())
+  org_id Int?
+  organization organizations? @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  title String @db.VarChar(120)
+  message String @db.Text
+  created_by Int
+  created_at DateTime @default(now())
+  withdrawn_at DateTime?
+  @@index([org_id, withdrawn_at, id])
+}
+
 model organizations {
+  announcements announcements[]
+  renewal pending_renewals?
+  subscription subscriptions?
   id                   Int                 @id @default(autoincrement())
   name                 String              @db.VarChar(120)
   org_code             String?             @db.VarChar(120)
@@ -115,6 +152,7 @@ model organizations {
   phone                String              @unique @db.VarChar(10)
   address              String              @db.VarChar(250)
   subscription_plan_id Int?
+  billing_cycle        BillingCycle?
   plan_start           DateTime?
   plan_end             DateTime?
   status               OrganizationStatus  @default(ACTIVE)
@@ -131,15 +169,59 @@ model organizations {
   groups               groups[]
   groupSequences       sequences[]
   subscription_plans   subscription_plans? @relation(fields: [subscription_plan_id], references: [id])
+  payments             subscription_payments[]
+}
+
+model subscription_refunds {
+  id Int @id @default(autoincrement())
+  payment_id Int
+  amount Decimal @db.Decimal(12, 2)
+  reason String @db.VarChar(500)
+  request_id String @unique @db.VarChar(32)
+  recorded_by String @db.VarChar(120)
+  refunded_on DateTime @db.Date
+  created_at DateTime @default(now())
+  payment subscription_payments @relation(fields: [payment_id], references: [id], onDelete: Restrict)
+  @@index([payment_id])
+  @@index([refunded_on])
+}
+
+model subscription_payments {
+  renewal pending_renewals?
+  plan_name String? @db.VarChar(120)
+  invoice_name String? @db.VarChar(120)
+  refunds subscription_refunds[]
+  id            Int           @id @default(autoincrement())
+  org_id        Int
+  billing_cycle BillingCycle
+  amount        Decimal       @db.Decimal(12, 2)
+  paid_on       DateTime      @db.Date
+  period_start  DateTime      @db.Date
+  period_end    DateTime      @db.Date
+  payment_mode  PaymentMode
+  reference     String?       @db.VarChar(120)
+  request_id    String        @db.VarChar(36)
+  recorded_by   String        @db.VarChar(120)
+  created_at    DateTime      @default(now())
+  organization  organizations @relation(fields: [org_id], references: [id], onDelete: Restrict, map: "organization_payments_org_id_fkey")
+
+  @@unique([org_id, request_id], map: "organization_payments_org_id_request_id_key")
+  @@index([org_id, paid_on], map: "organization_payments_org_id_paid_on_idx")
 }
 
 model subscription_plans {
+  renewals pending_renewals[]
+  active         Boolean @default(true)
+  assignments    subscriptions[]
+  features       Json?
+  tier           String? @unique @db.VarChar(24)
+  yearly_price   Decimal? @db.Decimal(10, 2)
+  branch_limit   Int?
+  user_limit     Int?
   id             Int      @id @default(autoincrement())
   name           String   @db.VarChar(120)
   price          Decimal  @db.Decimal(10, 2)
-  duration_days  Int?
   customer_limit Int?
-  group_limit    Int?
   description    String?  @db.VarChar(250)
   created_at     DateTime @default(now())
   updated_at     DateTime @updatedAt
@@ -160,8 +242,8 @@ model customers {
   org_id           Int
   assignee_user_id Int
   customer_type    CustomerType?   @default(LOAN)
-  latitude         Decimal?        @db.Decimal(12, 12)
-  longitude        Decimal?        @db.Decimal(12, 12)
+  latitude         Decimal?        @db.Decimal(15, 12)
+  longitude        Decimal?        @db.Decimal(15, 12)
   created_at       DateTime        @default(now())
   updated_at       DateTime        @updatedAt
   created_by       String?         @db.VarChar(120)
@@ -199,12 +281,19 @@ model loans {
   deleted_by         String?       @db.VarChar(120)
   customers          customers     @relation(fields: [customer_id], references: [id], onDelete: Cascade)
   collections        collections[]
+  edit_requests      loan_edit_requests[]
 
   @@unique([loan_number])
   @@index([customer_id, loan_number])
 }
 
 model collections {
+  collector_id Int?
+  collection_branch_id Int?
+  @@index([collector_id, created_at])
+  @@index([collection_branch_id, created_at])
+  work_day_id Int?
+  @@index([work_day_id])
   id                Int         @id @default(autoincrement())
   loan_id           Int
   amount            Decimal     @db.Decimal(10, 2)
@@ -221,6 +310,8 @@ model collections {
 }
 
 model expenses {
+  work_day_id Int?
+  @@index([work_day_id])
   id              Int           @id @default(autoincrement())
   name            String?
   expense_type_id Int
@@ -240,6 +331,10 @@ model expenses {
   users           users?        @relation(fields: [user_id], references: [id], onDelete: Cascade)
   organizations   organizations @relation(fields: [org_id], references: [id], onDelete: Cascade)
   branches        branches?     @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  status_history  expense_status_events[]
+  reviewed_by     String?       @db.VarChar(120)
+  reviewed_at     DateTime?
+  rejection_reason String?      @db.VarChar(500)
 }
 
 model tokenKey {
@@ -334,4 +429,179 @@ model activity_logs {
   old_value  Json?
   new_value  Json?
   created_at DateTime       @default(now())
+}
+
+enum LoanEditRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  USED
+}
+
+model loan_edit_requests {
+  id              Int                   @id @default(autoincrement())
+  org_id          Int
+  loan_id         Int
+  collection_id   Int                   @default(0)
+  requested_by    Int
+  requester_email String                @db.VarChar(120)
+  status          LoanEditRequestStatus @default(PENDING)
+  requested_at    DateTime              @default(now())
+  decided_by      Int?
+  decided_at      DateTime?
+  loan            loans                 @relation(fields: [loan_id], references: [id], onDelete: Cascade)
+
+  @@unique([loan_id, collection_id, requested_by])
+  @@index([org_id, loan_id])
+}
+
+
+model expense_status_events {
+  id         Int           @id @default(autoincrement())
+  expense_id Int
+  status     ExpenseStatus
+  actor      String        @db.VarChar(120)
+  reason     String?       @db.VarChar(500)
+  created_at DateTime      @default(now())
+  expense    expenses      @relation(fields: [expense_id], references: [id], onDelete: Cascade)
+
+  @@index([expense_id, id])
+}
+
+// Snapshots intentionally have no cascading foreign keys.
+model audit_logs {
+  id Int @id @default(autoincrement())
+  org_id Int
+  branch_id Int?
+  branch_name String? @db.VarChar(120)
+  customer_id Int?
+  customer_name String? @db.VarChar(120)
+  customer_code String? @db.VarChar(120)
+  loan_id Int?
+  loan_number String? @db.VarChar(120)
+  collection_id Int?
+  expense_id Int?
+  action String @db.VarChar(48)
+  actor_id Int
+  actor_name String @db.VarChar(180)
+  actor_role Int
+  reason String @db.VarChar(500)
+  before_values Json
+  after_values Json
+  amount_delta Decimal? @db.Decimal(16, 2)
+  approval_id Int?
+  approved_by Int?
+  approved_at DateTime?
+  created_at DateTime @default(now())
+
+  @@index([org_id, created_at, id])
+  @@index([org_id, branch_id, id])
+  @@index([org_id, actor_id, id])
+  @@index([org_id, loan_id, id])
+}
+
+model loan_cancellations {
+  id Int @id @default(autoincrement())
+  org_id Int
+  loan_id Int
+  loan_version DateTime
+  requested_by Int
+  reason String @db.VarChar(500)
+  status String @default("PENDING") @db.VarChar(20)
+  requested_at DateTime @default(now())
+  decided_by Int?
+  decided_at DateTime?
+  @@index([org_id, status, loan_id])
+}
+
+model day_settings {
+  org_id     Int     @id
+  enabled    Boolean @default(false)
+  updated_at DateTime @updatedAt
+}
+
+enum WorkDayStatus {
+  OPEN
+  SUBMITTED
+  APPROVED
+}
+
+model work_days {
+  recovery_events recovery_events[]
+  id            Int           @id @default(autoincrement())
+  org_id        Int
+  branch_id     Int
+  branch_name   String        @db.VarChar(120)
+  employee_id   Int
+  employee_name String        @db.VarChar(120)
+  business_date String        @db.Char(10)
+  status        WorkDayStatus @default(OPEN)
+  open_employee Int?          @unique
+  opening       Decimal       @db.Decimal(12, 2)
+  submitted     Decimal?      @db.Decimal(14, 2)
+  difference    Decimal?      @db.Decimal(14, 2)
+  note          String?       @db.VarChar(500)
+  review_note   String?       @db.VarChar(500)
+  started_at    DateTime      @default(now())
+  ended_at      DateTime?
+  approved_at   DateTime?
+  approved_by   Int?
+  revision      Int           @default(1)
+  snapshot      Json?
+  @@unique([org_id, employee_id, business_date])
+  @@index([org_id, branch_id, business_date])
+  @@index([org_id, status])
+}
+
+model recovery_events {
+  id Int @id @default(autoincrement())
+  day_id Int
+  day work_days @relation(fields:[day_id], references:[id], onDelete:Restrict)
+  revision Int
+  kind String @db.VarChar(24)
+  amount Decimal @db.Decimal(14,2)
+  reason String @db.VarChar(500)
+  actor_id Int
+  actor_name String @db.VarChar(180)
+  created_at DateTime @default(now())
+  @@unique([day_id, revision])
+}
+
+
+model features {
+  code String @id @db.VarChar(32)
+  label String @db.VarChar(80)
+  kind String @db.VarChar(12)
+}
+
+model subscriptions {
+  org_id Int @id
+  plan_id Int
+  name String @db.VarChar(120)
+  price Decimal @db.Decimal(10,2)
+  yearly_price Decimal? @db.Decimal(10,2)
+  customer_limit Int?
+  branch_limit Int?
+  user_limit Int?
+  features Json
+  billing_cycle BillingCycle?
+  plan_start DateTime?
+  plan_end DateTime?
+  status OrganizationStatus
+  updated_at DateTime @updatedAt
+  organization organizations @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  plan subscription_plans @relation(fields: [plan_id], references: [id], onDelete: Restrict)
+}
+
+model application_settings {
+  revision Int @id
+  values_json Json
+  changed_by Int
+  changed_at DateTime @default(now())
+}
+
+model login_limits {
+  user_id Int @id
+  failures Int @default(0)
+  locked_until DateTime?
 }

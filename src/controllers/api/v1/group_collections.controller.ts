@@ -32,10 +32,11 @@ export const update = async (req: AuthRequest, res: express.Response) => {
   return res.status(update.status).json({ info: update.message });
 };
 
-export const getAll = async (req: express.Request, res: express.Response) => {
+export const getAll = async (req: AuthRequest, res: express.Response) => {
   const getAll = await GroupCollectionService.getAllByCustomer(
     Number(req.params.groupId),
-    Number(req.params.memberId)
+    Number(req.params.memberId),
+    req.user
   );
   return res.status(getAll.status).json({ info: getAll.message });
 };

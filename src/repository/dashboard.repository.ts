@@ -1,11 +1,19 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable indent */
-import { Prisma, customers, collections, ExpenseStatus } from "@prisma/client";
+import {
+  Prisma,
+  customers,
+  collections,
+  ExpenseStatus,
+  type loans
+} from "@prisma/client";
 import moment from "moment";
+import { subscriptionOverview } from "./subscription-overview";
 import { PrismaDBClient } from "../app";
 import CONSTANTS from "../config/constants";
 import {
-  getCustomerDueDetails,
+  compareLoanDueStatus,
+  getLoanDueStatus,
   getDateFormat,
   getTimeZone
 } from "../utils/util";
@@ -13,18 +21,14 @@ import { AuthRequest } from "../types/type";
 
 const { ROLE_ID } = CONSTANTS;
 
-const order: Record<string, number> = {
-  Overdue: 0,
-  Late: 1
-};
-
 const getCustomers = async (condition: Prisma.customersWhereInput) => {
   return await PrismaDBClient.customers.findMany({
     where: condition,
     include: {
       loans: {
+        where: { deleted_at: null },
         include: {
-          collections: true
+          collections: { where: { deleted_at: null } }
         }
       },
       branches: true
@@ -56,9 +60,10 @@ const getInActiveCustomers = (customers: customers[]) => {
   return { active, inActive };
 };
 
-const getTransformExpenses = (expenseData: any) => {
+const getTransformExpenses = (expenseData: any, portfolio: boolean) => {
   const expenses = new Map();
   expenseData?.forEach((expense: any) => {
+    if (portfolio && expense.deleted_at) return;
     const branchId = expense.branch_id;
     const branchName = expense?.branches?.name;
     const amount = Number(expense.amount);
@@ -75,69 +80,110 @@ const getTransformExpenses = (expenseData: any) => {
     data.expenseTypes[expenseTypeId] =
       (data.expenseTypes[expenseTypeId] || 0) + amount;
     data.totalAmount += amount;
+    if (portfolio) {
+      const day = moment(expense.expense_date).tz("Asia/Kolkata").format("YYYY-MM-DD");
+      data.dailyTypes ??= {};
+      const categories = data.dailyTypes[day] ??= {};
+      categories[expenseTypeId] = Math.round(((categories[expenseTypeId] ?? 0) + amount) * 100) / 100;
+    }
   });
   const branchExpenses = Array.from(expenses.values());
   return branchExpenses;
 };
 
-const getCustomerDues = (customers: any[]) => {
+const getCustomerDues = (
+  customers: (customers & {
+    loans: (loans & { collections: collections[] })[];
+  })[]
+) => {
+  const now = getTimeZone();
   const result = customers
-    .map((customer: any) => {
-      const loan = (customer?.loans || []).find((loan: any) => {
-        const collections = loan.collections || [];
-
-        const status = getCustomerDueDetails({
-          startDate: loan.start_date ?? "",
-          endDate: loan.end_date ?? "",
-          duesCount: loan.tenure ?? 0,
-          collectionType: loan.collection_type_id ?? 0,
-          isActive: loan.status === "ACTIVE",
-          collections,
-          totalAmount:
-            Number(loan.principal_amount || 0) +
-            Number(loan.interest_amount || 0),
-          totalCollectedAmount: collections.reduce(
-            (acc: number, current: { amount: unknown }) =>
-              acc + Number(current.amount || 0),
-            0
+    .map((customer) => {
+      if (customer.deleted_at) return null;
+      const due = customer.loans
+        .filter((loan) => !loan.deleted_at)
+        .map((loan) => ({
+          loan,
+          status: getLoanDueStatus(
+            loan,
+            loan.collections.filter((payment) => !payment.deleted_at).length,
+            now
           )
-        });
-
-        if (["Overdue", "Late"].includes(status)) {
-          loan._status = status;
-          return true;
-        }
-
-        return false;
-      });
-
-      if (!loan) return null;
-
+        }))
+        .filter(({ status }) => status === "Overdue" || status === "Late")
+        .sort(
+          (a, b) =>
+            compareLoanDueStatus(a.status, b.status) ||
+            a.loan.end_date.getTime() - b.loan.end_date.getTime() ||
+            a.loan.id - b.loan.id
+        )[0];
+      if (!due) return null;
+      const { loan, status } = due;
       const collectionAmount = loan.collection_amount || 0;
       // eslint-disable-next-line no-unused-vars, @typescript-eslint/no-unused-vars
       const { loans, ...filterCustomer } = customer;
       return {
         ...filterCustomer,
-        status: loan._status,
+        status,
+        loan_id: loan.id,
+        loan_number: loan.loan_number,
+        start_date: loan.start_date,
+        end_date: loan.end_date,
+        tenure: loan.tenure,
+        collection_type_id: loan.collection_type_id,
         principal_amount: Number(loan.principal_amount || 0),
         interest_amount: Number(loan.interest_amount || 0),
         collection_amount: collectionAmount
       };
     })
-    .filter(Boolean)
-    .sort((a, b) => order[a.status] - order[b.status]);
+    .filter((due): due is NonNullable<typeof due> => due !== null)
+    .sort((a, b) => compareLoanDueStatus(a.status, b.status));
 
   return result;
 };
 
-const getCollectionData = (customers: any[]) => {
+type DashboardCustomer = Awaited<ReturnType<typeof getCustomers>>[number];
+type RecentCollection = {
+  id: number;
+  customer_id: number;
+  customer_name: string;
+  branch_name: string | null;
+  loan_id: number;
+  loan_number: string | null;
+  amount: number;
+  payment_mode: collections["payment_mode"];
+  created_at: Date;
+};
+
+const getCollectionData = (
+  customers: DashboardCustomer[],
+  actor: AuthRequest["user"],
+  portfolio: boolean
+) => {
+  const daily: Record<string, { amount: number; count: number }> = {};
+  const byBranch = new Map<number | null, {
+    branchId: number | null;
+    name: string | null;
+    daily: typeof daily;
+  }>();
+  const recent: RecentCollection[] = [];
+  const collector = actor?.email?.trim().toLowerCase();
   const today = getTimeZone(); // returns Moment
   const lastWeekStart = today.clone().subtract(7, "days");
   const yesterday = today.clone().subtract(1, "day");
 
-  return customers.reduce(
-    (acc: { today: number; lastWeek: number; total: number }, customer) => {
-      customer?.loans.forEach((loan: any) => {
+  const totals = customers.reduce(
+    (acc, customer) => {
+      // getCustomers already scopes the organization, branch and assignments.
+      const visible =
+        !customer.deleted_at &&
+        customer.org_id === actor?.org_id &&
+        (actor.role_id === ROLE_ID.ADMIN_ID ||
+          (customer.branch_id === actor.branch_id &&
+            (actor.role_id === ROLE_ID.MANAGER_ID ||
+              (actor.role_id === ROLE_ID.EMPLOYEE_ID &&
+                customer.assignee_user_id === actor.user_id))));
+      customer.loans.forEach((loan) => {
         loan.collections.forEach((collection: collections) => {
           const collectionDate = moment(collection.created_at);
           const amount = Number(collection.amount);
@@ -152,33 +198,59 @@ const getCollectionData = (customers: any[]) => {
             acc.lastWeek += amount;
           }
           acc.total += amount;
+
+          // Keep the existing totals unchanged and retain at most seven payments.
+          if (!visible || loan.deleted_at || collection.deleted_at) return;
+          if (
+            actor?.role_id === ROLE_ID.EMPLOYEE_ID &&
+            (!collector ||
+              collection.created_by?.trim().toLowerCase() !== collector)
+          )
+            return;
+          if (portfolio) {
+            const branchId = customer.branch_id;
+            let branch = byBranch.get(branchId);
+            if (!branch) {
+              branch = { branchId, name: customer.branches?.name ?? null, daily: {} };
+              byBranch.set(branchId, branch);
+            }
+            const day = collectionDate.tz("Asia/Kolkata").format("YYYY-MM-DD");
+            for (const series of [daily, branch.daily]) {
+              const bucket = series[day] ??= { amount: 0, count: 0 };
+              bucket.amount = Math.round((bucket.amount + amount) * 100) / 100;
+              bucket.count++;
+            }
+          }
+          const index = recent.findIndex(
+            (item) =>
+              collection.created_at > item.created_at ||
+              (collection.created_at.getTime() === item.created_at.getTime() &&
+                collection.id > item.id)
+          );
+          if (index === -1 && recent.length === 7) return;
+          recent.splice(index === -1 ? recent.length : index, 0, {
+            id: collection.id,
+            customer_id: customer.id,
+            customer_name: customer.name,
+            branch_name: customer.branches?.name ?? null,
+            loan_id: loan.id,
+            loan_number: loan.loan_number,
+            amount,
+            payment_mode: collection.payment_mode,
+            created_at: collection.created_at
+          });
+          if (recent.length > 7) recent.pop();
         });
       });
       return acc;
     },
     { today: 0, lastWeek: 0, total: 0 }
   );
+  return { ...totals, recent, daily, branches: Array.from(byBranch.values()) };
 };
 
-export const getAll = async (currentUser: AuthRequest["user"]) => {
+export const getAll = async (currentUser: AuthRequest["user"], portfolio = false) => {
   const currentUserOrgId = Number(currentUser?.org_id);
-
-  const getSuperAdminData = async () => {
-    const total = await PrismaDBClient.organizations.findMany({
-      include: {
-        users: {
-          where: { role_id: { in: [2] } },
-          select: { name: true }
-        }
-      }
-    });
-    return total.map((org) => {
-      return {
-        name: org.name,
-        totalAdmin: org?.users?.length
-      };
-    });
-  };
 
   const calculateLoanTotals = (customers: any) => {
     const totalAmount = {
@@ -217,14 +289,16 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
     const today = getTimeZone();
     const customers = await getCustomers({
       org_id: currentUserOrgId,
+      branches: { is: { org_id: currentUserOrgId } },
       customer_type: "LOAN"
     });
     const totals = calculateLoanTotals(customers);
     const expenseData = await getExpenseData({
       org_id: currentUserOrgId,
+      OR: [{ branch_id: null }, { branches: { is: { org_id: currentUserOrgId } } }],
       status: ExpenseStatus.APPROVED
     });
-    const branchExpenses = getTransformExpenses(expenseData);
+    const branchExpenses = getTransformExpenses(expenseData, portfolio);
     const branchTotals = new Map();
     customers.forEach((customer) => {
       const branchId = customer.branch_id;
@@ -248,26 +322,7 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
       });
     });
     const branchData = Array.from(branchTotals.values());
-    const customerDues = getCustomerDues(
-      customers.map((customer) => ({
-        ...customer,
-        loans: customer.loans.map((loan) => ({
-          ...loan,
-          principal_amount:
-            loan.principal_amount != null
-              ? Number(loan.principal_amount)
-              : undefined,
-          interest_amount:
-            loan.interest_amount != null
-              ? Number(loan.interest_amount)
-              : undefined,
-          collection_amount:
-            loan.collection_amount != null
-              ? Number(loan.collection_amount)
-              : undefined
-        }))
-      }))
-    );
+    const customerDues = getCustomerDues(customers);
     const limit = 10;
     const newCustomers = customers
       .map((customer) => {
@@ -291,18 +346,31 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
       })
       .filter(Boolean)
       .slice(0, limit);
-    const collection = getCollectionData(customers);
+    const collection = getCollectionData(customers, currentUser, portfolio);
     const totalCustomer = getInActiveCustomers(customers);
     return {
       totalBranch: branchData?.length,
       branchData,
       totalEmployee: employeeCount,
       totalCustomer,
+      ...(portfolio && {
+        portfolioTotals: {
+          ...calculateLoanTotals(customers.filter(customer => !customer.deleted_at).map(customer => ({
+            ...customer, loans: customer.loans.filter(loan => !loan.deleted_at)
+          }))),
+          approvedExpenses: expenseData.reduce((sum, expense) =>
+            expense.deleted_at ? sum : sum + Number(expense.amount), 0)
+        }
+      }),
+      principalAmount: totals.principal_amount,
+      interestAmount: totals.interest_amount,
       totalAmount: totals.principal_amount + totals.interest_amount,
       outstanding:
         totals.principal_amount +
         totals.interest_amount -
         totals.collection_amount,
+      ...(portfolio && { dailyCollections: collection.daily, branchCollections: collection.branches }),
+      recentCollections: collection.recent,
       todayCollection: collection.today,
       lastWeekCollection: collection.lastWeek,
       totalCollection: collection.total,
@@ -315,6 +383,7 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
   const getManagerData = async () => {
     const customers = await getCustomers({
       org_id: currentUserOrgId,
+      branches: { is: { org_id: currentUserOrgId } },
       branch_id: Number(currentUser?.branch_id)
     });
     const employeeCount = await PrismaDBClient.users.count({
@@ -332,14 +401,15 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
           getDateFormat(customer.created_at) === getDateFormat(today.toDate())
       )
       .slice(0, limit);
-    const collection = getCollectionData(customers);
+    const collection = getCollectionData(customers, currentUser, portfolio);
     const totalCustomer = getInActiveCustomers(customers);
     const expenseData = await getExpenseData({
       org_id: currentUserOrgId,
+      OR: [{ branch_id: null }, { branches: { is: { org_id: currentUserOrgId } } }],
       branch_id: Number(currentUser?.branch_id),
       status: ExpenseStatus.APPROVED
     });
-    const branchExpenses = getTransformExpenses(expenseData);
+    const branchExpenses = getTransformExpenses(expenseData, portfolio);
     const totals = calculateLoanTotals(customers);
 
     return {
@@ -350,6 +420,8 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
         totals.principal_amount +
         totals.interest_amount -
         totals.collection_amount,
+      ...(portfolio && { dailyCollections: collection.daily, branchCollections: collection.branches }),
+      recentCollections: collection.recent,
       todayCollection: collection.today,
       lastWeekCollection: collection.lastWeek,
       totalCollection: collection.total,
@@ -362,11 +434,12 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
   const getEmployeeData = async () => {
     const customers = await getCustomers({
       org_id: currentUserOrgId,
+      branches: { is: { org_id: currentUserOrgId } },
       branch_id: Number(currentUser?.branch_id),
       assignee_user_id: currentUser?.user_id
     });
     const customerDues = getCustomerDues(customers);
-    const collection = getCollectionData(customers);
+    const collection = getCollectionData(customers, currentUser, portfolio);
     const totals = calculateLoanTotals(customers);
 
     return {
@@ -375,6 +448,8 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
         totals.principal_amount +
         totals.interest_amount -
         totals.collection_amount,
+      ...(portfolio && { dailyCollections: collection.daily, branchCollections: collection.branches }),
+      recentCollections: collection.recent,
       todayCollection: collection.today,
       lastWeekCollection: collection.lastWeek,
       customerDues: customerDues
@@ -383,7 +458,7 @@ export const getAll = async (currentUser: AuthRequest["user"]) => {
 
   switch (currentUser?.role_id) {
     case ROLE_ID.SUPER_ID:
-      return getSuperAdminData();
+      return subscriptionOverview(PrismaDBClient);
     case ROLE_ID.ADMIN_ID:
       return getAdminData();
     case ROLE_ID.MANAGER_ID:

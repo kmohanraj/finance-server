@@ -39,17 +39,11 @@ export const findFirst = async (data: Prisma.loansFindManyArgs) => {
   }
 };
 
-export const getAll = async (data?: Prisma.loansFindManyArgs) => {
+export const getAll = async <T extends Prisma.loansFindManyArgs>(
+  data?: Prisma.SelectSubset<T, Prisma.loansFindManyArgs>,
+) => {
   try {
     return await PrismaDBClient.loans.findMany(data);
-  } catch (err) {
-    logger.error(`{cause: ${err}}`);
-  }
-};
-
-export const remove = async (condition: Prisma.loansWhereUniqueInput) => {
-  try {
-    return await PrismaDBClient.loans.delete({ where: condition });
   } catch (err) {
     logger.error(`{cause: ${err}}`);
   }

@@ -20,13 +20,13 @@ export const update = async (req: AuthRequest, res: express.Response) => {
   return res.status(update.status).json({ info: update.message });
 };
 
-export const remove = async (req: express.Request, res: express.Response) => {
-  const remove = await BranchService.remove(Number(req.params.branchId));
+export const remove = async (req: AuthRequest, res: express.Response) => {
+  const remove = await BranchService.remove(Number(req.params.branchId), req.user);
   return res.status(remove?.status).json({ info: remove?.message });
 };
 
 export const getAll = async (req: AuthRequest, res: express.Response) => {
   const user = req.user;
-  const branches = await BranchService.getAll(user);
+  const branches = await BranchService.getAll(user, req.params.branchId === undefined ? undefined : Number(req.params.branchId));
   return res.status(branches.status).json({ info: branches.message });
 };

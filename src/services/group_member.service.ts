@@ -1,3 +1,5 @@
+import { groupMemberAccess } from "./group-access";
+import { AuthRequest } from "../types/type";
 import { customers, Prisma } from "@prisma/client";
 import logger from "../utils/logger";
 import * as GroupMembersRepository from "../repository/group_members.repository";
@@ -5,16 +7,14 @@ import CONSTANTS from "../config/constants";
 
 const { MESSAGES, STATUS_CODE } = CONSTANTS;
 
-export const findByValue = async (groupId: number) => {
+export const findByValue = async (groupId: number, actor: AuthRequest["user"]) => {
   try {
     const query: Prisma.group_membersFindManyArgs = {
       include: {
         customers: true
       },
       orderBy: [{ updated_at: "desc" }],
-      where: {
-        group_id: groupId
-      }
+      where: groupMemberAccess(actor, groupId)
     };
     const members = await GroupMembersRepository.findByValue(query);
     const transformMembers = members?.map(
@@ -49,5 +49,6 @@ export const findByValue = async (groupId: number) => {
     };
   } catch (err) {
     logger.info(`{cause: ${err}}`);
+    return { status: 500, message: "Unable to load members." };
   }
 };
