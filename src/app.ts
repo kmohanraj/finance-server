@@ -26,7 +26,10 @@ app.use(express.json({ limit: CONSTANTS.CONFIG.JSON_FILE_LIMIT }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser(crypto.randomBytes(64).toString("hex")));
 // Routes
-app.use("/api/v1", api);
+app.use("/api/v1", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+}, api);
 app.use(express.static(path.join(__dirname, "public")));
 app.use(
   (
@@ -46,7 +49,7 @@ app.get("/healthCheck", async (req, res) => {
     logger.error("Error while healthCheck", { cause: error });
     return res
       .status(500)
-      .json({ msg: "Error while healthCheck", cause: error });
+      .json({ message: "Health check failed." });
   }
 });
 

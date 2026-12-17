@@ -12,11 +12,7 @@ export const create = async (
   try {
     return await PrismaDBClient.users.create({ data, select });
   } catch (err) {
-    logger.info(
-      `${ERROR.USER.USER_CREATE}, { cause: ${err}, payload: ${JSON.stringify(
-        data
-      )}}`
-    );
+    logger.info(ERROR.USER.USER_CREATE);
   }
 };
 export const update = async (
@@ -29,7 +25,7 @@ export const update = async (
       where: condition as unknown as Prisma.usersWhereUniqueInput
     });
   } catch (err) {
-    logger.info(`${ERROR.USER.USER_UPDATE}, { cause: ${err}}`);
+    logger.info(ERROR.USER.USER_UPDATE);
   }
 };
 export const remove = async (condition: Prisma.usersWhereUniqueInput) => {

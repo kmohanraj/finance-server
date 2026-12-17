@@ -95,6 +95,11 @@ export default {
         DELETE: "Organization deleted successfully",
         STATUS: "Organization status updated successfully"
       },
+      SUBSCRIPTION: {
+        CREATE: "Subscription plan added successfully",
+        UPDATE: "Subscription plan updated successfully",
+        DELETE: "Subscription plan deleted successfully"
+      },
       S3: {
         S3_UPLOAD: "File Uploaded Successfully",
         S3_DELETE: "File deleted successfully"
@@ -119,7 +124,19 @@ export default {
         FIND_BY_ID: "Unable to find the organization",
         DELETE: "Unable to delete the organization",
         STATUS: "Unable to update the status",
-        EXISTS: "Organization already exists"
+        EXISTS: "Organization already exists",
+        INVALID_BILLING_CYCLE: "Invalid billing cycle"
+      },
+      SUBSCRIPTION: {
+        CREATE: "Unable to create the subscription plan",
+        UPDATE: "Unable to update the subscription plan",
+        GET_ALL: "Unable to get the subscription plans",
+        FIND_BY_ID: "Unable to find the subscription plan",
+        DELETE: "Unable to delete the subscription plan",
+        EXISTS: "Subscription plan already exists",
+        IN_USE:
+          "Subscription plan is assigned to an organization and cannot be deleted",
+        INVALID: "Invalid subscription plan details"
       },
       GROUP: {
         CREATE: "Unable to create the group",

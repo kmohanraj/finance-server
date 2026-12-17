@@ -5,7 +5,7 @@ import genericErrorMessage, {
   IErrorStatus
 } from "../../utils/genericErrorMessage";
 import CONSTANTS from "../../config/constants";
-import * as UserRepository from "../../repository/users.repository";
+
 
 export const loginValidator = async (
   req: express.Request,
@@ -19,20 +19,8 @@ export const loginValidator = async (
       error.details[0].message,
       res
     );
-  } else {
-    const user = await UserRepository.findOne({
-      email: req.body.email.toLocaleLowerCase()
-    });
-    if (!user) {
-      return genericErrorMessage(
-        CONSTANTS.STATUS_CODE.STATUS_400 as IErrorStatus,
-        "User record not Found",
-        res
-      );
-    } else {
-      return next();
-    }
   }
+  return next();
 };
 
 export const resetPasswordFirstLogin = (

@@ -22,10 +22,12 @@ export const update = async (req: AuthRequest, res: express.Response) => {
   return res.status(update.status).json({ info: update.message });
 };
 
-export const getAll = async (req: express.Request, res: express.Response) => {
+export const getAll = async (req: AuthRequest, res: express.Response) => {
   const getAll = await CollectionService.getAllByCustomer(
     Number(req.params.customerId),
-    Number(req.params.loanId)
+    Number(req.params.loanId),
+    req.user,
+    req.params.collectionId === undefined ? undefined : Number(req.params.collectionId)
   );
   return res.status(getAll.status).json({ info: getAll.message });
 };
@@ -38,7 +40,7 @@ export const deleteCollection = async (
   const deleteCollection = await CollectionService.deleteCollection(
     Number(req.params.loanId),
     Number(req.params.collectionId),
-    currentUser
+    currentUser, req.body?.reason
   );
   return res.status(deleteCollection.status).json({
     info: deleteCollection.message

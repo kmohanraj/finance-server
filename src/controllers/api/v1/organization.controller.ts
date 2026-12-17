@@ -1,5 +1,8 @@
+import { renew } from "../../../services/renewal";
+import { protectLoanHistory } from "../../../services/loan-protection";
 import express from "express";
 import * as OrganizationService from "../../../services/organization.service";
+import * as PaymentService from "../../../services/organization-payment.service";
 import { AuthRequest } from "../../../types/type";
 
 export const create = async (req: AuthRequest, res: express.Response) => {
@@ -49,7 +52,42 @@ export const status = async (req: express.Request, res: express.Response) => {
   return res.status(response.status).json({ info: response.message });
 };
 
-export const getAll = async (req: express.Request, res: express.Response) => {
-  const getAllOrg = await OrganizationService.getAll();
+export const getAll = async (req: AuthRequest, res: express.Response) => {
+  const getAllOrg = await OrganizationService.getAll(req.user, req.params.orgId === undefined ? undefined : Number(req.params.orgId));
   return res.status(getAllOrg.status).json({ info: getAllOrg.message });
+};
+
+
+export const listPayments = async (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+  try {
+    const result = await PaymentService.list(Number(req.params.orgId));
+    return res.status(result.status).json({ info: result.info });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const renewSubscription = async (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+  try {
+    if (!req.user) return res.sendStatus(401);
+    const email = req.user.email;
+    const result = await protectLoanHistory(tx => renew(tx, Number(req.params.orgId), req.body?.data ?? {}, email));
+    return res.status(result.status).json({ info: result.message });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const ledger = async (_req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+  try {
+    return res.json({ info: await PaymentService.ledger() });
+  } catch (error) { return next(error); }
+};
+
+export const refund = async (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+  try {
+    if (!req.user) return res.sendStatus(401);
+    const result = await PaymentService.refund(Number(req.params.id), req.body?.data ?? {}, req.user.email);
+    return res.status(result.status).json({ info: result.info });
+  } catch (error) { return next(error); }
 };

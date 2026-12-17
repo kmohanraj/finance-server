@@ -6,7 +6,7 @@ const commonParams = (isRequired: boolean) => {
     case true:
       return {
         name: Joi.string().required(),
-        email: Joi.string().required(),
+        email: Joi.string().trim().email({ tlds: { allow: false } }).required(),
         password: Joi.string()
           .pattern(
             new RegExp(
@@ -28,8 +28,7 @@ const commonParams = (isRequired: boolean) => {
       return Joi.object({
         name: Joi.string().optional(),
         phone: Joi.string().optional(),
-        email: Joi.string().optional(),
-        password: Joi.string().optional(),
+        email: Joi.string().trim().email({ tlds: { allow: false } }).optional(),
         is_active: Joi.boolean().optional(),
         role_id: Joi.number().optional(),
         branch_id: Joi.number().optional(),
@@ -53,7 +52,7 @@ export const updateValidator = (
   body: express.RequestHandler
 ): Joi.ValidationResult => {
   return Joi.object()
-    .keys({ data: commonParams(false) })
+    .keys({ data: (commonParams(false) as Joi.ObjectSchema).required() })
     .prefs({ errors: { label: "key" } })
     .validate(body);
 };

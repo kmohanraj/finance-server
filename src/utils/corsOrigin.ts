@@ -13,7 +13,7 @@ export default (
       : { origin: false };
 
   corsOptions.credentials = true;
-  corsOptions.exposedHeaders = "authorization";
+  corsOptions.exposedHeaders = ["X-Subscription-Read-Only"];
 
   callback(null, corsOptions);
 };

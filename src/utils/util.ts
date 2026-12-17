@@ -1,14 +1,6 @@
+import { LoanStatus, Prisma, type loans } from "@prisma/client";
 import moment from "moment";
 import "moment-timezone";
-
-export interface SimpleStatusParams {
-  startDate: string | Date;
-  endDate: string | Date;
-  duesCount: number;
-  collectionType: number;
-  isActive: boolean;
-  collections: unknown[];
-}
 
 export const getCurrentRoleFlags = (currentRole: number) => {
   return {
@@ -47,7 +39,7 @@ export const getToday = () => {
 };
 
 const calculateDuesShouldHavePaid = (
-  today: moment.Moment,
+  through: moment.Moment,
   start: moment.Moment,
   duesCount: number,
   collectionType: number
@@ -56,60 +48,58 @@ const calculateDuesShouldHavePaid = (
 
   switch (collectionType) {
     case 1:
-      periodsPassed = today.diff(start, "days") + 1;
+      periodsPassed = through.diff(start, "days") + 1;
       break;
     case 2:
-      periodsPassed = today.diff(start, "weeks") + 1;
+      periodsPassed = through.diff(start, "weeks") + 1;
       break;
     case 3:
-      periodsPassed = today.diff(start, "months") + 1;
+      periodsPassed = through.diff(start, "months") + 1;
       break;
   }
 
   return Math.min(periodsPassed, duesCount);
 };
 
-export const getCustomerDueDetails = ({
-  startDate,
-  endDate,
-  duesCount,
-  collectionType,
-  isActive,
-  collections
-}: SimpleStatusParams & {
-  totalAmount: number;
-  totalCollectedAmount: number;
-}) => {
-  const today = moment().startOf("day");
-  const start = moment(startDate).startOf("day");
-  const end = moment(endDate).startOf("day");
-  const paidDues = collections.length;
+const loanDuePriority = {
+  Overdue: 0,
+  Late: 1,
+  Defaulted: 2,
+  Active: 3,
+  Settled: 4,
+  Closed: 5,
+} as const;
 
-  // If today is before start date
-  if (today.isBefore(start)) {
-    return paidDues > 0 ? "Early" : "Waiting";
+type LoanDueStatus = keyof typeof loanDuePriority;
+
+type LoanForStatus = Pick<loans,
+  "status" | "start_date" | "end_date" | "tenure" | "collection_type_id" |
+  "principal_amount" | "interest_amount" | "collection_amount"
+>;
+
+export const getLoanDueStatus = (
+  loan: LoanForStatus,
+  paymentCount: number,
+  now = getTimeZone()
+): LoanDueStatus => {
+  if (loan.status === LoanStatus.CLOSED) return "Closed";
+  if (loan.status === LoanStatus.DEFAULTED) return "Defaulted";
+  if ((loan.collection_amount ?? new Prisma.Decimal(0)).gte(loan.principal_amount.plus(loan.interest_amount))) {
+    return "Settled";
   }
 
-  const duesShouldHavePaid = calculateDuesShouldHavePaid(
-    today,
-    start,
-    duesCount,
-    collectionType
+  const today = now.clone().tz("Asia/Kolkata").startOf("day");
+  const start = moment.tz(loan.start_date, "Asia/Kolkata").startOf("day");
+  const end = moment.tz(loan.end_date, "Asia/Kolkata").startOf("day");
+  if (end.isValid() && today.isAfter(end)) return "Overdue";
+  // Today's installment remains payable throughout its India calendar day.
+  const yesterday = today.clone().subtract(1, "day");
+  if (yesterday.isBefore(start)) return "Active";
+  const scheduledDues = calculateDuesShouldHavePaid(
+    yesterday, start, loan.tenure, loan.collection_type_id
   );
-  const overdueDues = duesShouldHavePaid - paidDues;
-
-  // If end date is passed
-  if (today.isAfter(end) && isActive) {
-    return "Overdue";
-  }
-
-  // If dues are up to date
-  if (overdueDues <= 0 && isActive) {
-    return "Paid";
-  } else if (!isActive) {
-    return "Closed";
-  }
-
-  // If dues are pending but end date not passed
-  return "Late";
+  return scheduledDues > paymentCount ? "Late" : "Active";
 };
+
+export const compareLoanDueStatus = (a: LoanDueStatus, b: LoanDueStatus) =>
+  loanDuePriority[a] - loanDuePriority[b];
